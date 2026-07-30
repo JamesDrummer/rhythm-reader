@@ -149,8 +149,9 @@ export function ResultsScreen({
       <div className="mt-6 rounded-xl border bg-bhda-surface p-5 shadow-sm sm:p-6">
         <h2 className="text-xl font-bold">Hear the difference</h2>
         <p className="mt-2 text-sm leading-6 text-bhda-text/60">
-          The correct rhythm stays centred. Your hits sit slightly to the right
-          so any timing gaps are easy to hear.
+          Listen for whether each pair of hits happens at the same time. When
+          your timing matches, you&apos;ll hear one clean hit. When it
+          doesn&apos;t, you&apos;ll hear a flam, or even two individual hits.
         </p>
         {layeredPlaybackError && (
           <p

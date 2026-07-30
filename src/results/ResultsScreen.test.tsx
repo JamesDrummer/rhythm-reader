@@ -44,6 +44,12 @@ describe('ResultsScreen', () => {
     expect(screen.getByTestId('three-star-celebration')).toHaveClass(
       'motion-safe:animate-pulse',
     )
+    expect(
+      screen.getByText(/Listen for whether each pair of hits/),
+    ).toHaveTextContent(
+      "Listen for whether each pair of hits happens at the same time. When your timing matches, you'll hear one clean hit. When it doesn't, you'll hear a flam, or even two individual hits.",
+    )
+    expect(screen.queryByText(/slightly to the right/)).not.toBeInTheDocument()
     expect(screen.getByText('Play correct + my hits')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Next exercise/ })).toHaveAttribute(
       'href',
