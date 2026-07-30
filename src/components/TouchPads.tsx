@@ -12,21 +12,37 @@ const PADS: readonly { voice: Voice; label: string; hint: string }[] = [
 interface TouchPadsProps {
   disabled?: boolean
   source: TouchPadInput
+  voices?: readonly Voice[]
 }
 
-export function TouchPads({ disabled = false, source }: TouchPadsProps) {
+export function TouchPads({
+  disabled = false,
+  source,
+  voices,
+}: TouchPadsProps) {
   const strike = (event: PointerEvent<HTMLButtonElement>, voice: Voice) => {
     event.preventDefault()
     source.pointerDown(voice)
   }
 
+  const visiblePads = voices
+    ? PADS.filter(({ voice }) => voices.includes(voice))
+    : PADS
+
   return (
     <div
       aria-label="Drum touch pads"
-      className="grid grid-cols-3 gap-2 sm:gap-3"
+      className={cn(
+        'grid gap-2 sm:gap-3',
+        visiblePads.length === 1
+          ? 'grid-cols-1'
+          : visiblePads.length === 2
+            ? 'grid-cols-2'
+            : 'grid-cols-3',
+      )}
       role="group"
     >
-      {PADS.map(({ hint, label, voice }) => (
+      {visiblePads.map(({ hint, label, voice }) => (
         <button
           aria-label={`Play ${label}`}
           className={cn(

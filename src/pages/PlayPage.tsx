@@ -27,7 +27,7 @@ import {
   type AudioTimeline,
   type InputHit,
 } from '@/input'
-import type { ExerciseMode, NoteEvent } from '@/model'
+import { VOICES, type ExerciseMode, type NoteEvent } from '@/model'
 import {
   Notation,
   type NotationClock,
@@ -222,6 +222,13 @@ function PlayableExercise({
   >(null)
   const timingWindow = TIMING_WINDOWS_MS[exercise.tier]
   const keyboardMapping = useMemo(() => loadKeyboardMapping(), [])
+  const exerciseVoices = useMemo(
+    () =>
+      VOICES.filter((voice) =>
+        exercise.events.some((event) => event.voice === voice),
+      ),
+    [exercise.events],
+  )
 
   const setGamePhase = useCallback((nextPhase: GamePhase) => {
     phaseRef.current = nextPhase
@@ -868,7 +875,11 @@ function PlayableExercise({
       {showTouchPads && (
         <div className="touch-only touch-pad-dock">
           <div className="mx-auto w-full max-w-4xl">
-            <TouchPads disabled={!inputsEnabled} source={inputSources.touch} />
+            <TouchPads
+              disabled={!inputsEnabled}
+              source={inputSources.touch}
+              voices={exerciseVoices}
+            />
           </div>
         </div>
       )}

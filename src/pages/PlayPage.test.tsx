@@ -226,6 +226,11 @@ describe('Play Along page lifecycle', () => {
     expect(
       await screen.findByText('Get ready. Input starts after four.'),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Play Snare' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Play Kick' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Play Hi-hat' })).toBeNull()
   })
 
   it('keeps a newly-created AudioContext open through the state update', async () => {
