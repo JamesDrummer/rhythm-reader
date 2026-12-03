@@ -309,9 +309,9 @@ export function assertEngravableGuide(exercise: Exercise): void {
         renderedEvents.add(event)
       }
       const shortest = Math.min(...entry.events.map((event) => event.duration))
-      if (entry.tuplet && entry.duration !== shortest) {
+      if (entry.duration !== shortest) {
         throw new RangeError(
-          `Inconsistent tuplet duration at tick ${entry.tick}`,
+          `Overlapping written durations at tick ${entry.tick}`,
         )
       }
     }

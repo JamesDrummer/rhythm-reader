@@ -383,9 +383,18 @@ export function EditorPage() {
           (level) => level.id === importedLevel.id,
         )
         if (existingIndex >= 0) {
+          const existingGuide = mergedLevels[existingIndex].guide ?? []
+          const knownSections = new Set(
+            existingGuide.map((section) => JSON.stringify(section)),
+          )
+          const addedSections = (importedLevel.guide ?? []).filter(
+            (section) => !knownSections.has(JSON.stringify(section)),
+          )
           mergedLevels[existingIndex] = {
             ...mergedLevels[existingIndex],
-            guide: mergedLevels[existingIndex].guide ?? importedLevel.guide,
+            ...(addedSections.length
+              ? { guide: [...existingGuide, ...addedSections] }
+              : {}),
             exercises: [
               ...mergedLevels[existingIndex].exercises,
               ...importedLevel.exercises,

@@ -147,6 +147,14 @@ describe('built-in library JSON format', () => {
     )
   })
 
+  it('identifies a guide note that would be shortened by the next hit', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events[0].duration = 480
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      'Overlapping written durations at tick 0',
+    )
+  })
+
   it('rejects a guide duration that cannot be engraved at its library path', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events[0].duration = 121

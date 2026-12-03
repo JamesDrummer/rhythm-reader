@@ -354,6 +354,7 @@ describe('Play Along page lifecycle', () => {
         inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2125 })
         frame!(0)
       })
+      expect(screen.getByText('Perfect')).toBeInTheDocument()
       // Final snare at 3.925 s. Its +160 ms Good window extends past the bar end.
       act(() => {
         audio.advanceTo(4.205)
@@ -492,6 +493,10 @@ describe('Play Along page lifecycle', () => {
     expect(
       screen.queryByRole('img', { name: /drum notation/ }),
     ).not.toBeInTheDocument()
+    act(() => {
+      audio.advanceTo(3.8)
+      inputs.keyboard[0].emit({ voice: 'kick', timeMs: 3800 })
+    })
     expect(screen.queryByText('Perfect')).not.toBeInTheDocument()
 
     act(() => {
@@ -503,6 +508,13 @@ describe('Play Along page lifecycle', () => {
       expect(
         screen.getByRole('heading', { name: 'Kick on the beat' }),
       ).toBeInTheDocument(),
+    )
+    const snapshot = await new LocalStorageProgressStore(localStorage).load(
+      { learnerId: 'local-device' },
+      BUILT_IN_LEVELS,
+    )
+    expect(snapshot.exercises['quarter-kick-pulse'].bestAccuracyPercent).toBe(
+      25,
     )
     expect(screen.getByText('Overall accuracy')).toBeInTheDocument()
     expect(

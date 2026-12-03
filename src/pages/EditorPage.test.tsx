@@ -138,21 +138,37 @@ describe('Exercise editor', () => {
         </MemoryRouter>
       </AppServicesProvider>,
     )
-    const json = serialiseLibrary([importedLevel])
-    const file = new File([json], 'library.json', {
-      type: 'application/json',
-    })
-    Object.defineProperty(file, 'text', {
-      value: () => Promise.resolve(json),
-    })
-
-    await user.upload(screen.getByLabelText('Import JSON'), file)
-
+    async function uploadLevel(level: Level) {
+      const json = serialiseLibrary([level])
+      const file = new File([json], 'library.json', {
+        type: 'application/json',
+      })
+      Object.defineProperty(file, 'text', {
+        value: () => Promise.resolve(json),
+      })
+      await user.upload(screen.getByLabelText('Import JSON'), file)
+    }
+    await uploadLevel(importedLevel)
     expect(
       await screen.findByText('Imported 1 custom exercise.'),
     ).toBeInTheDocument()
     expect(await appServices.customExerciseSource.loadLevels(scope)).toEqual([
       { ...importedLevel, custom: true },
     ])
+    const newSection = { text: 'Keep the pulse steady.' }
+    const nextExercise = { ...importedLevel.exercises[0], id: 'follow-on' }
+    await uploadLevel({
+      ...importedLevel,
+      guide: [...importedLevel.guide!, newSection],
+      exercises: [nextExercise],
+    })
+    await waitFor(async () => {
+      const [saved] = await appServices.customExerciseSource.loadLevels(scope)
+      expect(saved.exercises).toEqual([
+        ...importedLevel.exercises,
+        nextExercise,
+      ])
+      expect(saved.guide).toEqual([...importedLevel.guide!, newSection])
+    })
   })
 })

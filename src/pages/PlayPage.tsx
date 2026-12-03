@@ -212,6 +212,7 @@ function PlayableExercise({
   const [hitCount, setHitCount] = useState(0)
   const [score, setScore] = useState<ScoreRecord | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [waitingForInput, setWaitingForInput] = useState(true)
   const [inputsEnabled, setInputsEnabled] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ExerciseMode>(
     exercise.modes.includes('playAlong') ? 'playAlong' : exercise.modes[0],
@@ -241,13 +242,16 @@ function PlayableExercise({
   const notationClock = useMemo<NotationClock>(
     () => ({
       getElapsedTicks: () => {
-        const position = engineRef.current?.transport.getPosition()
+        const outputTime = attemptTimingRef.current
+          ? performanceTimeToAudioTimeMs(inputSources.timeline) / 1000
+          : undefined
+        const position = engineRef.current?.transport.getPosition(outputTime)
         return position && position.phase !== 'idle'
           ? position.exerciseTick
           : -1
       },
     }),
-    [],
+    [inputSources],
   )
 
   const setInputsActive = useCallback(
@@ -446,6 +450,7 @@ function PlayableExercise({
       finaliseAttempt()
       return
     }
+    setWaitingForInput(!attempt.acceptsInput(nowMs))
     setCountInBeat(nextPhase === 'countIn' ? attempt.countInBeat(nowMs) : null)
     if (phaseRef.current !== nextPhase) setGamePhase(nextPhase)
     if (selectedMode === 'playAlong' && attempt.acceptsInput(nowMs)) {
@@ -534,6 +539,7 @@ function PlayableExercise({
               latencyOffsetRef.current,
             )
           : null
+      setWaitingForInput(true)
       setInputsActive(mode === 'attempt')
       setGamePhase(mode === 'playback' ? 'listening' : 'countIn')
     } catch (error) {
@@ -826,6 +832,7 @@ function PlayableExercise({
           <div className="mx-auto w-full max-w-4xl">
             <TouchPads
               disabled={!inputsEnabled}
+              waiting={waitingForInput}
               source={inputSources.touch}
               voices={exerciseVoices}
             />
