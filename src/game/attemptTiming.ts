@@ -1,4 +1,4 @@
-import { afterTimingEdge } from '@/scoring/timingWindow'
+import { afterTimingEdge, beforeTimingEdge } from '@/scoring/timingWindow'
 import type { TransportTiming } from '@/audio'
 import {
   ticksPerBeat,
@@ -41,10 +41,10 @@ export function createAttemptTiming(
     eligibleVoices(timeMs: number): readonly Voice[] {
       if (
         afterTimingEdge(timeMs, lastInputMs) ||
-        afterTimingEdge(firstInputMs - goodMs, timeMs)
+        beforeTimingEdge(timeMs, firstInputMs - goodMs)
       )
         return NO_VOICES
-      return afterTimingEdge(firstInputMs, timeMs) ? openingVoices : VOICES
+      return beforeTimingEdge(timeMs, firstInputMs) ? openingVoices : VOICES
     },
     phaseAt(timeMs: number) {
       if (afterTimingEdge(timeMs, resultsMs)) return 'results'

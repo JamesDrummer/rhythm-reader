@@ -394,19 +394,21 @@ describe('built-in exercise library', () => {
     expect(locations.get('triplet-eighth-introduction')).toBe(17)
   })
 
-  it('renders every exercise and guide snippet through the production notation mapper', () => {
-    const guideSnippets: Exercise[] = BUILT_IN_LEVELS.flatMap((level) =>
-      (level.guide ?? []).flatMap((section, sectionIndex) =>
-        (section.key ?? []).map((key, keyIndex) =>
-          guideNotationExercise(
-            key,
-            `${level.id}-guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
-            key.label,
-          ),
+  const guideTiles = BUILT_IN_LEVELS.flatMap((level) =>
+    (level.guide ?? []).flatMap((section, sectionIndex) =>
+      (section.key ?? []).map((key, keyIndex) => ({
+        exercise: guideNotationExercise(
+          key,
+          `${level.id}-guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
+          key.label,
         ),
-      ),
-    )
+        counts: key.counts,
+      })),
+    ),
+  )
 
+  it('renders every exercise and guide snippet through the production notation mapper', () => {
+    const guideSnippets = guideTiles.map((tile) => tile.exercise)
     expect(guideSnippets).toHaveLength(24)
 
     for (const exercise of [
@@ -433,23 +435,8 @@ describe('built-in exercise library', () => {
   })
 
   it('renders every counted guide tile with its static count annotations', () => {
-    const countedGuideTiles = BUILT_IN_LEVELS.flatMap((level) =>
-      (level.guide ?? []).flatMap((section, sectionIndex) =>
-        (section.key ?? []).flatMap((notation, keyIndex) =>
-          notation.counts
-            ? [
-                {
-                  exercise: guideNotationExercise(
-                    notation,
-                    `${level.id}-guide-${sectionIndex + 1}-counted-key-${keyIndex + 1}`,
-                    notation.label,
-                  ),
-                  counts: notation.counts,
-                },
-              ]
-            : [],
-        ),
-      ),
+    const countedGuideTiles = guideTiles.flatMap(({ exercise, counts }) =>
+      counts ? [{ exercise, counts }] : [],
     )
 
     expect(countedGuideTiles).toHaveLength(7)
