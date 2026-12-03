@@ -374,6 +374,51 @@ describe('built-in exercise library', () => {
     }
   })
 
+  it('teaches all three mixed quaver and semiquaver shapes before kit transfer', () => {
+    function beatShapes(levelIndex: number) {
+      return BUILT_IN_LEVELS[levelIndex].exercises.flatMap((exercise) =>
+        Array.from({ length: exercise.bars * 4 }, (_, beat) =>
+          exercise.events
+            .filter(({ tick }) => Math.floor(tick / PPQ) === beat)
+            .toSorted((a, b) => a.tick - b.tick)
+            .map(({ duration }) => duration)
+            .join(','),
+        ),
+      )
+    }
+
+    expect(beatShapes(10)).toEqual(
+      expect.arrayContaining(['240,120,120', '120,120,240']),
+    )
+    expect(beatShapes(10)).not.toContain('120,240,120')
+    for (const levelIndex of [11, 15]) {
+      expect(beatShapes(levelIndex)).toEqual(
+        expect.arrayContaining(['240,120,120', '120,120,240', '120,240,120']),
+      )
+    }
+  })
+
+  it('provides four-bar readings and keeps the kick on the pulse in the triplet finale', () => {
+    for (const levelIndex of [3, 11, 15, 16]) {
+      expect(BUILT_IN_LEVELS[levelIndex].exercises.at(-1)).toMatchObject({
+        bars: 4,
+        listenFirstAllowed: false,
+      })
+    }
+    const finale = BUILT_IN_LEVELS[16].exercises[4]
+    const kicks = finale.events.filter(({ voice }) => voice === 'kick')
+    expect(kicks.length).toBeGreaterThan(0)
+    expect(kicks.every(({ tick }) => tick % PPQ === 0)).toBe(true)
+    expect(
+      finale.events.some(({ tick, tuplet }) => tick < 12 * PPQ && tuplet),
+    ).toBe(true)
+    expect(
+      finale.events
+        .filter(({ tick }) => tick >= 12 * PPQ)
+        .every(({ tuplet }) => !tuplet),
+    ).toBe(true)
+  })
+
   it('preserves every existing exercise identity after redistribution', () => {
     const allExercises = BUILT_IN_LEVELS.flatMap((level) => level.exercises)
     const allIds = allExercises.map(({ id }) => id)
@@ -409,7 +454,7 @@ describe('built-in exercise library', () => {
 
   it('renders every exercise and guide snippet through the production notation mapper', () => {
     const guideSnippets = guideTiles.map((tile) => tile.exercise)
-    expect(guideSnippets).toHaveLength(24)
+    expect(guideSnippets).toHaveLength(31)
 
     for (const exercise of [
       ...BUILT_IN_LEVELS.flatMap((level) => level.exercises),

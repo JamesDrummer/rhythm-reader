@@ -180,7 +180,7 @@ export function Notation({
       const nextLayout = renderExerciseNotation(
         output,
         exercise,
-        narrow ? 1 : exercise.bars,
+        narrow ? 1 : Math.min(exercise.bars, 2),
         { guideKey, cropToContent, showClef, showTimeSignature },
       )
       const labelled = labelledLayout(exercise, nextLayout, noteLabels, counts)
