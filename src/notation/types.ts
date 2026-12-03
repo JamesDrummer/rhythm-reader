@@ -34,7 +34,7 @@ export interface NotationLayout {
     /** Highest engraved staff, note or stem content in this bar. */
     contentTop: number
     /** Lower stave or ornament extent for static annotations. */
-    contentBottom?: number
+    contentBottom: number
   }[]
   staffBounds: {
     top: number

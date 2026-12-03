@@ -167,6 +167,7 @@ function PlayableExercise({
     typeof createAttemptTiming
   > | null>(null)
   const overlayRef = useRef<OverlayHandle>(null)
+  const liveScoreRef = useRef<ScoreRecord | null>(null)
   const hitsRef = useRef<CalibratedHit[]>([])
   const feedbackRef = useRef(new Map<string, NoteFeedback>())
   const hitCalloutIdRef = useRef(0)
@@ -290,7 +291,9 @@ function PlayableExercise({
     if (!engine) return
 
     setInputsListening(false)
-    const finalScore = scoreExercise(exercise, timingWindow, hitsRef.current)
+    const finalScore =
+      liveScoreRef.current ??
+      scoreExercise(exercise, timingWindow, hitsRef.current)
     void progressStore
       .recordAttempt(
         progressScope,
@@ -363,6 +366,7 @@ function PlayableExercise({
       }
 
       const currentScore = scoreExercise(exercise, timingWindow, nextHits)
+      liveScoreRef.current = currentScore
       const calloutRating = calloutRatingForHit(
         exercise,
         timingWindow,
@@ -418,21 +422,10 @@ function PlayableExercise({
     setEligibleVoices(eligible)
     setCountInBeat(nextPhase === 'countIn' ? attempt.countInBeat(nowMs) : null)
     if (phaseRef.current !== nextPhase) setGamePhase(nextPhase)
-    if (selectedMode === 'playAlong') {
-      syncLiveFeedback(
-        scoreExercise(exercise, timingWindow, hitsRef.current),
-        attempt.elapsedHitTime(nowMs),
-      )
+    if (liveScoreRef.current) {
+      syncLiveFeedback(liveScoreRef.current, attempt.elapsedHitTime(nowMs))
     }
-  }, [
-    exercise,
-    finaliseAttempt,
-    inputSources,
-    selectedMode,
-    setGamePhase,
-    syncLiveFeedback,
-    timingWindow,
-  ])
+  }, [finaliseAttempt, inputSources, setGamePhase, syncLiveFeedback])
 
   const attemptInProgress = ['countIn', 'playing', 'grace'].includes(phase)
   useEffect(() => {
@@ -471,6 +464,10 @@ function PlayableExercise({
 
     if (mode === 'attempt') {
       hitsRef.current = []
+      liveScoreRef.current =
+        selectedMode === 'playAlong'
+          ? scoreExercise(exercise, timingWindow, [])
+          : null
       setHitCount(0)
       setScore(null)
     }

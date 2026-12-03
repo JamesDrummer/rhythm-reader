@@ -86,6 +86,7 @@ describe('Overlay theme colours', () => {
         staffTop: 70,
         staffBottom: 150,
         contentTop: 70,
+        contentBottom: 150,
       },
     ],
     staffBounds: { top: 70, bottom: 150 },
