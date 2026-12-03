@@ -11,7 +11,8 @@ import { Link, useParams } from 'react-router-dom'
 import { ProgressSummary } from '@/components/ProgressSummary'
 import { Button } from '@/components/ui/button'
 import { useCatalogue } from '@/content'
-import type { Exercise, ExerciseMode, Level } from '@/model'
+import { guideNotationExercise } from '@/content/guideNotation'
+import type { ExerciseMode } from '@/model'
 import { Notation } from '@/notation'
 import { useProgressSnapshot } from '@/progress/useProgressSnapshot'
 import { useAppServices } from '@/services/useAppServices'
@@ -19,31 +20,6 @@ import { useAppServices } from '@/services/useAppServices'
 const MODE_LABELS: Record<ExerciseMode, string> = {
   playAlong: 'Play Along',
   memorise: 'Memorise',
-}
-
-type GuideSection = NonNullable<Level['guide']>[number]
-type GuideKey = NonNullable<GuideSection['key']>[number]
-
-function guideNotationExercise(
-  level: Level,
-  notation: GuideKey,
-  idSuffix: string,
-  title: string,
-): Exercise {
-  return {
-    id: `${level.id}-${idSuffix}`,
-    title,
-    tempo: 60,
-    timeSignature: { beats: 4, beatValue: 4 },
-    bars: notation.bars,
-    events: notation.events,
-    ...(notation.notationSystems
-      ? { notationSystems: notation.notationSystems }
-      : {}),
-    tier: 'beginner',
-    listenFirstAllowed: false,
-    modes: ['playAlong'],
-  }
 }
 
 function LevelUnavailable({ loading }: { loading: boolean }) {
@@ -193,9 +169,8 @@ export function LevelDetailPage() {
                           className="border shadow-none"
                           cropToContent
                           exercise={guideNotationExercise(
-                            level,
                             entry,
-                            `guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
+                            `${level.id}-guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
                             entry.label,
                           )}
                           label={`${entry.label} notation`}

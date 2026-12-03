@@ -7,6 +7,7 @@ import {
   type NoteEvent,
   validateExercise,
 } from '@/model'
+import { GUIDE_METRE, guideNotationExercise } from './guideNotation'
 import { assertValidLevels } from './validation'
 
 export interface EventGroup extends Omit<NoteEvent, 'tick'> {
@@ -115,20 +116,9 @@ function parseGuideNotation(
     ),
     ...(notationSystems ? { notationSystems } : {}),
   }
-  const issues = validateExercise({
-    id: path,
-    title: 'Guide notation',
-    tempo: 60,
-    timeSignature: { beats: 4, beatValue: 4 },
-    bars: notation.bars,
-    events: notation.events,
-    ...(notation.notationSystems
-      ? { notationSystems: notation.notationSystems }
-      : {}),
-    tier: 'beginner',
-    listenFirstAllowed: false,
-    modes: ['playAlong'],
-  })
+  const issues = validateExercise(
+    guideNotationExercise(notation, path, 'Guide notation'),
+  )
   if (issues.length > 0) {
     throw new Error(
       issues
@@ -178,7 +168,7 @@ function parseGuideKey(value: unknown, path: string): GuideKey {
     fail(`${path}.counts`, 'must be an array')
   }
 
-  const snippetTicks = ticksPerBar({ beats: 4, beatValue: 4 }) * notation.bars
+  const snippetTicks = ticksPerBar(GUIDE_METRE) * notation.bars
   const counts = Array.isArray(value.counts)
     ? value.counts.map((count, countIndex) => {
         const countPath = `${path}.counts[${countIndex}]`

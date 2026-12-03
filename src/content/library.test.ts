@@ -9,6 +9,7 @@ import {
   type Exercise,
   validateExercise,
 } from '@/model'
+import { guideNotationExercise } from './guideNotation'
 import { BUILT_IN_LEVELS } from './BuiltInSource'
 
 afterEach(cleanup)
@@ -395,27 +396,15 @@ describe('built-in exercise library', () => {
 
   it('renders every exercise and guide snippet through the production notation mapper', () => {
     const guideSnippets: Exercise[] = BUILT_IN_LEVELS.flatMap((level) =>
-      (level.guide ?? []).flatMap((section, sectionIndex) => {
-        const snippets = (section.key ?? []).map((notation, keyIndex) => ({
-          id: `${level.id}-guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
-          notation,
-        }))
-
-        return snippets.map(({ id, notation }): Exercise => ({
-          id,
-          title: id,
-          tempo: 60,
-          timeSignature: { beats: 4, beatValue: 4 },
-          bars: notation.bars,
-          events: notation.events,
-          ...(notation.notationSystems
-            ? { notationSystems: notation.notationSystems }
-            : {}),
-          tier: 'beginner',
-          listenFirstAllowed: false,
-          modes: ['playAlong'],
-        }))
-      }),
+      (level.guide ?? []).flatMap((section, sectionIndex) =>
+        (section.key ?? []).map((key, keyIndex) =>
+          guideNotationExercise(
+            key,
+            `${level.id}-guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
+            key.label,
+          ),
+        ),
+      ),
     )
 
     expect(guideSnippets).toHaveLength(24)
@@ -448,20 +437,11 @@ describe('built-in exercise library', () => {
           notation.counts
             ? [
                 {
-                  exercise: {
-                    id: `${level.id}-guide-${sectionIndex + 1}-counted-key-${keyIndex + 1}`,
-                    title: notation.label,
-                    tempo: 60,
-                    timeSignature: { beats: 4, beatValue: 4 } as const,
-                    bars: notation.bars,
-                    events: notation.events,
-                    ...(notation.notationSystems
-                      ? { notationSystems: notation.notationSystems }
-                      : {}),
-                    tier: 'beginner' as const,
-                    listenFirstAllowed: false,
-                    modes: ['playAlong'] as Exercise['modes'],
-                  },
+                  exercise: guideNotationExercise(
+                    notation,
+                    `${level.id}-guide-${sectionIndex + 1}-counted-key-${keyIndex + 1}`,
+                    notation.label,
+                  ),
                   counts: notation.counts,
                 },
               ]

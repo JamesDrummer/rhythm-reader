@@ -5,6 +5,8 @@ import {
   BUILT_IN_LEVELS,
   BuiltInSource,
   CustomSource,
+  parseLibraryJson,
+  serialiseLibrary,
   type ExerciseSource,
 } from '@/content'
 import type { Level } from '@/model'
@@ -118,7 +120,8 @@ describe('LevelDetailPage', () => {
       ],
     }
     const source: ExerciseSource = {
-      loadLevels: () => Promise.resolve([BUILT_IN_LEVELS[0], guidedLevel]),
+      loadLevels: async () =>
+        parseLibraryJson(serialiseLibrary([BUILT_IN_LEVELS[0], guidedLevel])),
     }
 
     renderPage(guidedLevel.id, undefined, source)
