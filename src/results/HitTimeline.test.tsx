@@ -27,6 +27,8 @@ describe('HitTimeline', () => {
       { voice: 'snare', timeMs: 6_120 },
       { voice: 'hihat', timeMs: 9_500 },
       { voice: 'kick', timeMs: 8_000 },
+      { voice: 'snare', timeMs: 3_880 },
+      { voice: 'snare', timeMs: 12_100 },
     ])
 
     render(<HitTimeline score={score} />)
@@ -70,6 +72,19 @@ describe('HitTimeline', () => {
       screen.getByTestId('expected-snare-2').getAttribute('cx'),
     )
 
+    const barX = (index: number) =>
+      Number(
+        screen
+          .getByTestId(`bar-line-${index}`)
+          .querySelector('line')
+          ?.getAttribute('x1'),
+      )
+    expect(
+      Number(screen.getByTestId('actual-snare-4').getAttribute('cx')),
+    ).toBeLessThan(barX(0))
+    expect(
+      Number(screen.getByTestId('actual-snare-5').getAttribute('cx')),
+    ).toBeGreaterThan(barX(2))
     expect(earlyX).toBeLessThan(expectedEarlyX)
     expect(lateX).toBeGreaterThan(expectedLateX)
   })
