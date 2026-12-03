@@ -808,7 +808,9 @@ function PlayableExercise({
           <div className="mx-auto w-full max-w-4xl">
             <TouchPads
               disabled={!inputsListening}
-              eligibleVoices={eligibleVoices}
+              eligibleVoices={
+                selectedMode === 'playAlong' ? eligibleVoices : undefined
+              }
               source={inputSources.touch}
               voices={exerciseVoices}
             />
