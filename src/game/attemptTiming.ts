@@ -29,7 +29,7 @@ export function createAttemptTiming(
   const openingVoices = VOICES.filter((voice) =>
     exercise.events.some((event) => event.tick === 0 && event.voice === voice),
   )
-  const firstInputMs = startMs + latencyOffsetMs
+  const calibratedDownbeatMs = startMs + latencyOffsetMs
   const lastInputMs =
     Math.max(endMs, Math.max(...noteTimes) + goodMs) + latencyOffsetMs
   const resultsMs = Math.max(endMs, lastInputMs)
@@ -41,10 +41,12 @@ export function createAttemptTiming(
     eligibleVoices(timeMs: number): readonly Voice[] {
       if (
         afterTimingEdge(timeMs, lastInputMs) ||
-        beforeTimingEdge(timeMs, firstInputMs - goodMs)
+        beforeTimingEdge(timeMs, calibratedDownbeatMs - goodMs)
       )
         return NO_VOICES
-      return beforeTimingEdge(timeMs, firstInputMs) ? openingVoices : VOICES
+      return beforeTimingEdge(timeMs, calibratedDownbeatMs)
+        ? openingVoices
+        : VOICES
     },
     phaseAt(timeMs: number) {
       if (afterTimingEdge(timeMs, resultsMs)) return 'results'

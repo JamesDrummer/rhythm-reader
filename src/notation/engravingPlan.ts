@@ -97,7 +97,10 @@ function dottedHandsNeedSeparateVoices(events: readonly NoteEvent[]): boolean {
       hands.some(
         (other) =>
           other.voice !== note.voice &&
-          ((other.tick === note.tick && other.duration < note.duration) ||
+          ((other.tick === note.tick &&
+            (other.duration !== note.duration ||
+              other.tuplet?.num !== note.tuplet?.num ||
+              other.tuplet?.den !== note.tuplet?.den)) ||
             (other.tick > note.tick && other.tick < note.tick + note.duration)),
       )
     )

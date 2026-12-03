@@ -234,6 +234,39 @@ describe('renderExerciseNotation', () => {
     expect(positions[1]).toBeGreaterThan(positions[0])
   })
 
+  it.each([false, true])(
+    'keeps different written subdivisions in a simultaneous hand pair, reversed: %s',
+    (reverse) => {
+      const container = document.createElement('div')
+      const events: Exercise['events'] = [
+        { voice: 'hihat', tick: 0, duration: 240 },
+        { voice: 'snare', tick: 0, duration: 240, tuplet: { num: 3, den: 2 } },
+      ]
+      const layout = renderExerciseNotation(
+        container,
+        {
+          ...AUDIO_DEMO_EXERCISE,
+          bars: 1,
+          notationSystems: 2,
+          events: reverse ? events.toReversed() : events,
+        },
+        1,
+        { guideKey: true },
+      )
+      expect(layout.noteLayouts).toHaveLength(2)
+      const sounding = Array.from(
+        container.querySelectorAll('.vf-stavenote'),
+      ).filter(
+        (group) =>
+          group.textContent?.includes('\uE0A4') ||
+          group.textContent?.includes('\uE0A9'),
+      )
+      expect(
+        sounding.filter((group) => group.textContent?.includes('\uE1E7')),
+      ).toHaveLength(1)
+    },
+  )
+
   it('preserves the written dotted hand note when the other hand enters', () => {
     const container = document.createElement('div')
     const layout = renderExerciseNotation(
