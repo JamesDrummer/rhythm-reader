@@ -41,7 +41,8 @@ export function createAttemptTiming(
       return 'countIn'
     },
     countInBeat(timeMs: number) {
-      const beat = Math.max(0, Math.floor((timeMs - countInStartMs) / beatMs))
+      if (timeMs < countInStartMs) return null
+      const beat = Math.floor((timeMs - countInStartMs) / beatMs)
       return (beat % exercise.timeSignature.beats) + 1
     },
   }

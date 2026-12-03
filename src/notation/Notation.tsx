@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
+import { fullViewBox, svgViewBox } from './viewBox'
 import { Overlay } from './Overlay'
 import { buildPositionAnchors, interpolatePlayheadPosition } from './playhead'
 import type {
@@ -19,17 +20,6 @@ const ANNOTATION_CROP_MARGIN = 8
 const COUNT_STAFF_MARGIN = 8
 const EMPTY_NOTE_LABELS: readonly NotationNoteLabel[] = []
 const EMPTY_COUNTS: readonly NotationCount[] = []
-
-function fullViewBox(layout: NotationLayout) {
-  return (
-    layout.viewBox ?? {
-      x: 0,
-      y: 0,
-      width: layout.width,
-      height: layout.height,
-    }
-  )
-}
 
 function positionedNoteLabels(
   exercise: NotationProps['exercise'],
@@ -198,12 +188,7 @@ export function Notation({
         cropToContent,
       )
       const { viewBox } = labelled
-      output
-        .querySelector('svg')
-        ?.setAttribute(
-          'viewBox',
-          `${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`,
-        )
+      output.querySelector('svg')?.setAttribute('viewBox', svgViewBox(viewBox))
       setLayout(labelled)
     }
 
@@ -247,7 +232,7 @@ export function Notation({
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 h-full w-full text-bhda-text/70"
           preserveAspectRatio="xMidYMid meet"
-          viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
+          viewBox={svgViewBox(viewBox)}
         >
           {labels.map(({ eventIndex, text, x, y }, labelIndex) => (
             <text
