@@ -308,9 +308,25 @@ export function assertEngravableGuide(exercise: Exercise): void {
   }
   const renderedEvents = new Set<NoteEvent>()
   for (const lane of createLanes(exercise)) {
+    const previousByVoice = new Map<
+      Voice,
+      { event: NoteEvent; endTick: number }
+    >()
     for (const entry of laneTimeline(exercise, lane, 0)) {
       if (entry.events.length === 0) continue
+      const shortest = Math.min(...entry.events.map((event) => event.duration))
       for (const event of entry.events) {
+        const previous = previousByVoice.get(event.voice)
+        if (previous && event.tick < previous.endTick) {
+          throw new EngravingError(
+            `Overlapping written durations at tick ${previous.event.tick}`,
+            previous.event,
+          )
+        }
+        previousByVoice.set(event.voice, {
+          event,
+          endTick: event.tick + shortest,
+        })
         if (
           event.tuplet?.num !== entry.tuplet?.num ||
           event.tuplet?.den !== entry.tuplet?.den
@@ -322,8 +338,7 @@ export function assertEngravableGuide(exercise: Exercise): void {
         }
         renderedEvents.add(event)
       }
-      const shortest = Math.min(...entry.events.map((event) => event.duration))
-      if (entry.duration !== shortest) {
+      if (entry.tuplet && entry.duration !== shortest) {
         throw new EngravingError(
           `Overlapping written durations at tick ${entry.tick}`,
           entry.events.find((event) => event.duration === shortest),

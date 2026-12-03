@@ -147,6 +147,19 @@ describe('built-in library JSON format', () => {
     )
   })
 
+  it('preserves interlocking hands with overlapping written values', () => {
+    const level = structuredClone(mixedLevel)
+    const key = level.guide![0].key![0]
+    key.notationSystems = 2
+    key.events = [
+      { voice: 'hihat', tick: 0, duration: 240 },
+      { voice: 'snare', tick: 120, duration: 120 },
+      { voice: 'hihat', tick: 240, duration: 240 },
+    ]
+    const [imported] = parseLibraryJson(serialiseLibrary([level]))
+    expect(imported.guide![0].key![0]).toEqual(key)
+  })
+
   it('identifies a guide note that would be shortened by the next hit', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events[0].duration = 480
