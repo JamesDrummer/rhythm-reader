@@ -215,7 +215,7 @@ describe('Notation static annotations', () => {
       const crop = stave.getAttribute('viewBox')!
       expect(annotations).toHaveAttribute('viewBox', crop)
       const [left, top, width, height] = crop.split(' ').map(Number)
-      const halfLabelWidth = (label!.textContent!.length * 8) / 2
+      const halfLabelWidth = (label!.textContent.length * 8) / 2
       expect(left).toBeLessThan(Number(x) - halfLabelWidth)
       expect(left + width).toBeGreaterThan(Number(x) + halfLabelWidth)
       expect(top).toBeLessThan(20)
