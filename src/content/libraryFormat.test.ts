@@ -128,6 +128,14 @@ describe('built-in library JSON format', () => {
     ).toThrow('levels[0].guide[0].key[0].events[0]')
   })
 
+  it('identifies a guide key with no events before saving the import', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events = []
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      'levels[0].guide[0].key[0].events: A notation key needs at least one event',
+    )
+  })
+
   it('rejects a guide duration that cannot be engraved at its library path', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events[0].duration = 121

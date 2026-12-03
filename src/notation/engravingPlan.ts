@@ -292,6 +292,9 @@ export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
 }
 
 export function assertEngravableGuide(exercise: Exercise): void {
+  if (!exercise.events.length) {
+    throw new RangeError('A notation key needs at least one event')
+  }
   const renderedEvents = new Set<NoteEvent>()
   for (const lane of createLanes(exercise)) {
     for (const entry of laneTimeline(exercise, lane, 0)) {
