@@ -168,7 +168,6 @@ function PlayableExercise({
   > | null>(null)
   const overlayRef = useRef<OverlayHandle>(null)
   const hitsRef = useRef<CalibratedHit[]>([])
-  const inputsListeningRef = useRef(false)
   const feedbackRef = useRef(new Map<string, NoteFeedback>())
   const hitCalloutIdRef = useRef(0)
   const runIdRef = useRef(0)
@@ -227,8 +226,6 @@ function PlayableExercise({
 
   const setInputsListening = useCallback(
     (listening: boolean) => {
-      if (inputsListeningRef.current === listening) return
-      inputsListeningRef.current = listening
       setListeningState(listening)
       if (listening) {
         inputSources.start()
@@ -393,7 +390,6 @@ function PlayableExercise({
       mountedRef.current = false
       attemptTimingRef.current = null
       runIdRef.current += 1
-      inputsListeningRef.current = false
       const engine = engineRef.current
       engine?.transport.stop()
       if (engine && engine.context.state !== 'closed') {
