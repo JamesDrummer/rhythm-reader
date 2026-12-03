@@ -24,7 +24,7 @@ export function visibleNoteFeedback(
   return record.noteResults.flatMap((result) => {
     const isSettledMiss =
       result.rating === 'miss' &&
-      elapsedAttemptMs >= result.expectedTimeMs + goodWindowMs
+      elapsedAttemptMs > result.expectedTimeMs + goodWindowMs
 
     return result.hitIndex !== null || isSettledMiss
       ? [{ event: result.event, rating: result.rating }]

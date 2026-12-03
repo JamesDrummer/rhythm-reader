@@ -1,5 +1,5 @@
 import type { TransportTiming } from '@/audio'
-import type { Exercise } from '@/model'
+import { ticksPerBeat, tickToSeconds, type Exercise } from '@/model'
 import { deriveExpectedNotes } from '@/scoring'
 
 /** All decisions use absolute milliseconds on the audio clock. */
@@ -12,6 +12,8 @@ export function createAttemptTiming(
   const startMs = transport.exerciseStartTime * 1000
   const endMs = transport.exerciseEndTime * 1000
   const countInStartMs = transport.countInStartTime * 1000
+  const beatMs =
+    tickToSeconds(ticksPerBeat(exercise.timeSignature), exercise.tempo) * 1000
   const firstInputMs = startMs - goodMs + latencyOffsetMs
   const finalExpectedMs = Math.max(
     ...deriveExpectedNotes(exercise).map((note) => note.expectedTimeMs),
@@ -22,6 +24,9 @@ export function createAttemptTiming(
   )
 
   return {
+    elapsedHitTime(timeMs: number) {
+      return timeMs - latencyOffsetMs - countInStartMs
+    },
     acceptsInput(timeMs: number) {
       return timeMs >= firstInputMs && timeMs <= lastInputMs
     },
@@ -32,9 +37,8 @@ export function createAttemptTiming(
       return 'countIn'
     },
     countInBeat(timeMs: number) {
-      const beat =
-        Math.floor(((timeMs - countInStartMs) * transport.tempo) / 60000) + 1
-      return Math.max(1, Math.min(exercise.timeSignature.beats, beat))
+      const beat = Math.max(0, Math.floor((timeMs - countInStartMs) / beatMs))
+      return (beat % exercise.timeSignature.beats) + 1
     },
   }
 }

@@ -120,8 +120,10 @@ describe('LevelDetailPage', () => {
       ],
     }
     const source: ExerciseSource = {
-      loadLevels: async () =>
-        parseLibraryJson(serialiseLibrary([BUILT_IN_LEVELS[0], guidedLevel])),
+      loadLevels: () =>
+        Promise.resolve(
+          parseLibraryJson(serialiseLibrary([BUILT_IN_LEVELS[0], guidedLevel])),
+        ),
     }
 
     renderPage(guidedLevel.id, undefined, source)

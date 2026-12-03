@@ -19,7 +19,7 @@ import {
 import { createAttemptTiming } from '@/game/attemptTiming'
 import { calloutRatingForHit, visibleNoteFeedback } from '@/game/liveFeedback'
 import {
-  applyDeviceLatencyOffset,
+  performanceTimeToAudioTimeMs,
   KeyboardInput,
   keyCodeLabel,
   loadDeviceLatencyOffset,
@@ -72,6 +72,7 @@ function createInputSources(engineRef: AudioEngineRef) {
   }
 
   return {
+    timeline: audioTimeline,
     keyboard: new KeyboardInput(audioTimeline),
     touch: new TouchPadInput(audioTimeline),
   }
@@ -377,13 +378,9 @@ function PlayableExercise({
         return
       }
 
-      const correctedHit = applyDeviceLatencyOffset(
-        rawHit,
-        latencyOffsetRef.current,
-      )
       const attemptHit: CalibratedHit = {
-        voice: correctedHit.voice,
-        timeMs: correctedHit.timeMs - timing.countInStartTime * 1_000,
+        voice: rawHit.voice,
+        timeMs: attemptTimingRef.current.elapsedHitTime(rawHit.timeMs),
       }
       const nextHits = [...hitsRef.current, attemptHit]
       hitsRef.current = nextHits
@@ -449,27 +446,26 @@ function PlayableExercise({
     const engine = engineRef.current
     const timing = timingRef.current
     if (!attempt || !engine || !timing) return
-    const nowMs = engine.context.currentTime * 1000
+    const nowMs = performanceTimeToAudioTimeMs(inputSources.timeline)
     const nextPhase = attempt.phaseAt(nowMs)
     if (nextPhase === 'results') {
       finaliseAttempt()
       return
     }
-    setInputsActive(attempt.acceptsInput(nowMs))
     setCountInBeat(nextPhase === 'countIn' ? attempt.countInBeat(nowMs) : null)
     if (phaseRef.current !== nextPhase) setGamePhase(nextPhase)
-    if (selectedMode === 'playAlong' && inputActiveRef.current) {
+    if (selectedMode === 'playAlong' && attempt.acceptsInput(nowMs)) {
       syncLiveFeedback(
         scoreExercise(exercise, timingWindow, hitsRef.current),
-        nowMs - timing.countInStartTime * 1000,
+        attempt.elapsedHitTime(nowMs),
       )
     }
   }, [
     exercise,
     finaliseAttempt,
+    inputSources,
     selectedMode,
     setGamePhase,
-    setInputsActive,
     syncLiveFeedback,
     timingWindow,
   ])
@@ -545,6 +541,7 @@ function PlayableExercise({
               latencyOffsetRef.current,
             )
           : null
+      setInputsActive(mode === 'attempt')
       setGamePhase(mode === 'playback' ? 'listening' : 'countIn')
     } catch (error) {
       if (!mountedRef.current || runIdRef.current !== runId) return

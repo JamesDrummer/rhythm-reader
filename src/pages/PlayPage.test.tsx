@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Exercise } from '@/model'
-import type { InputHit } from '@/input'
+import { saveDeviceLatencyOffset, type InputHit } from '@/input'
 import { BUILT_IN_LEVELS, CustomSource } from '@/content'
 import { LocalStorageProgressStore } from '@/progress'
 import { PlayPage } from './PlayPage'
@@ -17,6 +17,7 @@ const audio = vi.hoisted(() => {
     return Promise.resolve()
   })
   const context = {
+    getOutputTimestamp: vi.fn<() => AudioTimestamp>(),
     get currentTime() {
       return currentTime
     },
@@ -35,6 +36,7 @@ const audio = vi.hoisted(() => {
     reset() {
       state = 'suspended'
       currentTime = 0
+      context.getOutputTimestamp.mockReset()
       close.mockClear()
     },
     unlock() {
@@ -177,6 +179,7 @@ vi.mock('@/input', async (importOriginal) => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   localStorage.clear()
   audio.reset()
   inputs.reset()
@@ -303,11 +306,15 @@ describe('Play Along page lifecycle', () => {
     'includes the final Good hit and saves once with %s',
     async (order) => {
       const scope = { learnerId: 'local-device' }
+      saveDeviceLatencyOffset(80)
       const exercise: Exercise = {
         ...BUILT_IN_LEVELS[0].exercises[0],
         id: 'late-snare',
         tempo: 120,
-        events: [{ voice: 'snare', tick: 1800, duration: 120 }],
+        events: [
+          { voice: 'snare', tick: 0, duration: 120 },
+          { voice: 'snare', tick: 1800, duration: 120 },
+        ],
       }
       const level = {
         ...BUILT_IN_LEVELS[0],
@@ -334,12 +341,23 @@ describe('Play Along page lifecycle', () => {
       await user.click(await screen.findByRole('button', { name: 'Start' }))
       await screen.findByText('Get ready. Input starts after four.')
       act(() => {
-        audio.advanceTo(3)
+        // The output clock trails scheduling by 40 ms. No frame has run.
+        vi.spyOn(performance, 'now').mockReturnValue(1000)
+        audio.advanceTo(2.165)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 2.125,
+          performanceTime: 1000,
+        })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2125 })
         frame!(0)
       })
       // Final snare at 3.925 s. Its +160 ms Good window extends past the bar end.
       act(() => {
-        audio.advanceTo(4.085)
+        audio.advanceTo(4.205)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 4.165,
+          performanceTime: 1000,
+        })
         if (order === 'transport first') {
           transport.finish()
           frame!(0)
@@ -347,9 +365,13 @@ describe('Play Along page lifecycle', () => {
           frame!(0)
           transport.finish()
         }
-        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4085 })
-        audio.advanceTo(4.09)
-        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4090 })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4165 })
+        audio.advanceTo(4.21)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 4.17,
+          performanceTime: 1000,
+        })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4170 })
         frame!(0)
         transport.finish()
       })
@@ -360,7 +382,7 @@ describe('Play Along page lifecycle', () => {
       )
       expect(snapshot.exercises[exercise.id]).toMatchObject({
         attempts: 1,
-        bestAccuracyPercent: 70,
+        bestAccuracyPercent: 85,
       })
     },
   )
