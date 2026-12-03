@@ -201,6 +201,18 @@ async function unlockLevelTwo() {
   }
 }
 
+function controlDisplayFrames() {
+  let frame: FrameRequestCallback | undefined
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    frame = callback
+    return 1
+  })
+  return () => {
+    if (!frame) throw new Error('No display frame requested')
+    frame(0)
+  }
+}
+
 describe('Play Along page lifecycle', () => {
   it('blocks a direct link to an exercise in a locked level', async () => {
     render(
@@ -326,14 +338,7 @@ describe('Play Along page lifecycle', () => {
         exercises: [exercise],
       }
       await new CustomSource(localStorage).saveLevels(scope, [level])
-      let frame: FrameRequestCallback | undefined
-      vi.stubGlobal(
-        'requestAnimationFrame',
-        (callback: FrameRequestCallback) => {
-          frame = callback
-          return 1
-        },
-      )
+      const runFrame = controlDisplayFrames()
       const user = userEvent.setup()
       render(
         <MemoryRouter initialEntries={['/play/late-snare']}>
@@ -353,7 +358,7 @@ describe('Play Along page lifecycle', () => {
           performanceTime: 1000,
         })
         inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2045 })
-        frame!(0)
+        runFrame()
       })
       expect(screen.getByText('Perfect')).toBeInTheDocument()
       // Final snare at 3.770 s. Its +160 ms Good window extends past the bar end.
@@ -363,7 +368,7 @@ describe('Play Along page lifecycle', () => {
           contextTime: 4.01,
           performanceTime: 1000,
         })
-        frame!(0)
+        runFrame()
         if (order === 'transport at the Good edge') transport.finish()
         inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4010 })
         audio.advanceTo(4.055)
@@ -373,7 +378,7 @@ describe('Play Along page lifecycle', () => {
         })
         inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4015 })
         if (order === 'transport first') transport.finish()
-        else frame!(0)
+        else runFrame()
       })
       expect(screen.getByText('Where your hits landed')).toBeInTheDocument()
       const progress = new LocalStorageProgressStore(localStorage)
@@ -382,7 +387,7 @@ describe('Play Along page lifecycle', () => {
       ).toBe(1)
       act(() => {
         if (order === 'frame first') transport.finish()
-        else frame!(0)
+        else runFrame()
       })
       const snapshot = await progress.load(scope, [level])
       expect(snapshot.exercises[exercise.id]).toMatchObject({
@@ -395,14 +400,7 @@ describe('Play Along page lifecycle', () => {
   it.each(['stale', 'unavailable', 'unseen before suspension'])(
     'waits for the output clock when resumed with a %s timestamp',
     async (sample) => {
-      let frame: FrameRequestCallback | undefined
-      vi.stubGlobal(
-        'requestAnimationFrame',
-        (callback: FrameRequestCallback) => {
-          frame = callback
-          return 1
-        },
-      )
+      const runFrame = controlDisplayFrames()
       const user = userEvent.setup()
       render(
         <MemoryRouter initialEntries={['/play/quarter-notes']}>
@@ -420,7 +418,7 @@ describe('Play Along page lifecycle', () => {
           contextTime: 7.99,
           performanceTime: 1000,
         })
-        frame!(0)
+        runFrame()
         audio.suspend()
         clock.mockReturnValue(
           sample === 'unseen before suspension' ? 1040 : 16000,
@@ -432,7 +430,7 @@ describe('Play Along page lifecycle', () => {
             performanceTime: 1010,
           })
         }
-        frame!(0)
+        runFrame()
       })
       expect(screen.queryByText('Where your hits landed')).toBeNull()
       act(() => {
@@ -444,7 +442,7 @@ describe('Play Along page lifecycle', () => {
             contextTime: 0,
             performanceTime: 0,
           })
-        frame!(0)
+        runFrame()
       })
       expect(screen.queryByText('Where your hits landed')).toBeNull()
       act(() => {
@@ -454,7 +452,7 @@ describe('Play Along page lifecycle', () => {
           contextTime: 9,
           performanceTime: 16000,
         })
-        frame!(0)
+        runFrame()
       })
       expect(
         await screen.findByText('Where your hits landed'),

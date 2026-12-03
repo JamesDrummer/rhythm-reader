@@ -184,7 +184,7 @@ function PlayableExercise({
   > | null>(null)
   const overlayRef = useRef<OverlayHandle>(null)
   const hitsRef = useRef<CalibratedHit[]>([])
-  const inputActiveRef = useRef(false)
+  const inputsListeningRef = useRef(false)
   const latencyOffsetRef = useRef(0)
   const feedbackRef = useRef(new Map<string, NoteFeedback>())
   const hitCalloutIdRef = useRef(0)
@@ -200,7 +200,7 @@ function PlayableExercise({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [transportEnded, setTransportEnded] = useState(false)
   const [waitingForInput, setWaitingForInput] = useState(true)
-  const [inputsEnabled, setInputsEnabled] = useState(false)
+  const [inputsListening, setListeningState] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ExerciseMode>(
     exercise.modes.includes('playAlong') ? 'playAlong' : exercise.modes[0],
   )
@@ -241,12 +241,12 @@ function PlayableExercise({
     [inputSources],
   )
 
-  const setInputsActive = useCallback(
-    (active: boolean) => {
-      if (inputActiveRef.current === active) return
-      inputActiveRef.current = active
-      setInputsEnabled(active)
-      if (active) {
+  const setInputsListening = useCallback(
+    (listening: boolean) => {
+      if (inputsListeningRef.current === listening) return
+      inputsListeningRef.current = listening
+      setListeningState(listening)
+      if (listening) {
         inputSources.keyboard.start()
         inputSources.touch.start()
       } else {
@@ -310,7 +310,7 @@ function PlayableExercise({
     const engine = engineRef.current
     if (!engine) return
 
-    setInputsActive(false)
+    setInputsListening(false)
     const finalScore = scoreExercise(exercise, timingWindow, hitsRef.current)
     void progressStore
       .recordAttempt(
@@ -340,7 +340,7 @@ function PlayableExercise({
     progressStore,
     selectedMode,
     setGamePhase,
-    setInputsActive,
+    setInputsListening,
     syncLiveFeedback,
     timingWindow,
   ])
@@ -355,7 +355,7 @@ function PlayableExercise({
         engine.player.playNow(rawHit.voice)
       } catch (error) {
         attemptTimingRef.current = null
-        setInputsActive(false)
+        setInputsListening(false)
         setErrorMessage(
           error instanceof Error
             ? error.message
@@ -417,7 +417,7 @@ function PlayableExercise({
       mountedRef.current = false
       attemptTimingRef.current = null
       runIdRef.current += 1
-      inputActiveRef.current = false
+      inputsListeningRef.current = false
       const engine = engineRef.current
       engine?.transport.stop()
       if (engine && engine.context.state !== 'closed') {
@@ -484,7 +484,7 @@ function PlayableExercise({
     runIdRef.current = runId
     setTransportEnded(false)
     attemptTimingRef.current = null
-    setInputsActive(false)
+    setInputsListening(false)
     engineRef.current?.transport.stop()
     clearLiveFeedback()
     setErrorMessage(null)
@@ -521,7 +521,7 @@ function PlayableExercise({
         onError: (error) => {
           if (runIdRef.current !== runId) return
           attemptTimingRef.current = null
-          setInputsActive(false)
+          setInputsListening(false)
           setErrorMessage(
             error instanceof Error
               ? error.message
@@ -540,11 +540,11 @@ function PlayableExercise({
             )
           : null
       setWaitingForInput(true)
-      setInputsActive(mode === 'attempt')
+      setInputsListening(mode === 'attempt')
       setGamePhase(mode === 'playback' ? 'listening' : 'countIn')
     } catch (error) {
       if (!mountedRef.current || runIdRef.current !== runId) return
-      setInputsActive(false)
+      setInputsListening(false)
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -831,7 +831,7 @@ function PlayableExercise({
         <div className="touch-only touch-pad-dock">
           <div className="mx-auto w-full max-w-4xl">
             <TouchPads
-              disabled={!inputsEnabled}
+              disabled={!inputsListening}
               waiting={waitingForInput}
               source={inputSources.touch}
               voices={exerciseVoices}

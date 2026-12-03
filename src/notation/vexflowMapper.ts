@@ -82,7 +82,9 @@ function createStaveNote(
     stemDirection,
   }).setStyle(ENGRAVING_STYLE)
 
-  if (duration.endsWith('d')) Dot.buildAndAttach([note], { all: true })
+  // A straight-grid syncopation can leave a dotted rest before its onset.
+  if (isRest && duration.endsWith('d'))
+    Dot.buildAndAttach([note], { all: true })
   if (isRest) note.setKeyLine(0, restLine)
   return note
 }
