@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { cn } from '@/lib/utils'
-import { fullViewBox, svgViewBox } from './viewBox'
+import { effectiveViewBox, svgViewBox } from './viewBox'
 import { Overlay } from './Overlay'
 import { buildPositionAnchors, interpolatePlayheadPosition } from './playhead'
 import type {
@@ -95,7 +95,7 @@ function labelledLayout(
 ) {
   const labels = positionedNoteLabels(exercise, layout, noteLabels)
   const countLabels = positionedCounts(exercise, layout, counts)
-  const mappedViewBox = fullViewBox(layout)
+  const mappedViewBox = effectiveViewBox(layout)
   let left = mappedViewBox.x
   let right = left + mappedViewBox.width
   if (labels.length || countLabels.length) {

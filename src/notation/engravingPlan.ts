@@ -33,6 +33,7 @@ export interface TimelineEntry {
   duration: number
   events: NoteEvent[]
   writtenEvent?: NoteEvent
+  spacingTicks?: number
   shortenedBy?: NoteEvent
   tuplet?: TupletSpec
 }
@@ -81,17 +82,20 @@ function groupingBoundaries(timeSignature: TimeSignature): number[] {
   return boundaries
 }
 
+function writtenValue(duration: number, tuplet?: { num: number; den: number }) {
+  const ticks = tuplet ? (duration * tuplet.num) / tuplet.den : duration
+  return {
+    ticks,
+    glyph: DURATION_SPECS.find((spec) => spec.ticks === ticks)?.vex,
+  }
+}
+
 function dottedHandsNeedSeparateVoices(events: readonly NoteEvent[]): boolean {
   const hands = events.filter((event) => event.voice !== 'kick')
   return hands.some((note) => {
-    const writtenTicks = note.tuplet
-      ? (note.duration * note.tuplet.num) / note.tuplet.den
-      : note.duration
-    const dotted = DURATION_SPECS.some(
-      (spec) => spec.ticks === writtenTicks && spec.vex.endsWith('d'),
-    )
+    const dotted = writtenValue(note.duration, note.tuplet).glyph?.endsWith('d')
     return (
-      dotted &&
+      Boolean(dotted) &&
       hands.some(
         (other) =>
           other.voice !== note.voice &&
@@ -319,12 +323,8 @@ export function laneTimeline(
     lane.mergeToShortestDuration,
   )
   return timeline.map((entry) => {
-    const ratio = entry.tuplet
-    const ticks = ratio
-      ? (entry.duration * ratio.num) / ratio.den
-      : entry.duration
-    const spec = DURATION_SPECS.find((candidate) => candidate.ticks === ticks)
-    if (!spec) {
+    const { ticks, glyph } = writtenValue(entry.duration, entry.tuplet)
+    if (!glyph) {
       const tick = barStart + entry.tick
       if (entry.events.length)
         throw new EngravingError(
@@ -337,7 +337,27 @@ export function laneTimeline(
         ordered.find((event) => event.tick > tick) ?? ordered.at(-1),
       )
     }
-    return { ...entry, writtenDuration: spec.vex }
+    // Within a single stem-up system the next hand can enter before a
+    // dotted note ends. Keep its head and dot, while spacing the next onset
+    // by the shorter interval. Simultaneous chords retain their shortest value.
+    if (
+      guideKey &&
+      exercise.notationSystems === 1 &&
+      entry.shortenedBy &&
+      entry.writtenEvent
+    ) {
+      const authored = writtenValue(
+        entry.writtenEvent.duration,
+        entry.writtenEvent.tuplet,
+      ).glyph
+      if (authored?.endsWith('d'))
+        return {
+          ...entry,
+          writtenDuration: authored,
+          spacingTicks: entry.duration,
+        }
+    }
+    return { ...entry, writtenDuration: glyph }
   })
 }
 

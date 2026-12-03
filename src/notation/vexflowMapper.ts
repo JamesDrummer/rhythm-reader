@@ -20,6 +20,7 @@ import {
   type RenderContext,
 } from 'vexflow/bravura'
 import {
+  PPQ,
   ticksPerBar,
   type Exercise,
   type NoteEvent,
@@ -79,6 +80,9 @@ function createStaveNote(
       ? ['b/4']
       : entry.events.map((event) => DRUM_KEYS[event.voice]),
     duration: `${duration}${isRest ? 'r' : ''}`,
+    durationOverride: entry.spacingTicks
+      ? new Fraction(entry.spacingTicks, PPQ * 4)
+      : undefined,
     clef: 'percussion',
     stemDirection,
   }).setStyle(ENGRAVING_STYLE)

@@ -1,6 +1,6 @@
 import type { LayoutBox, NotationLayout } from './types'
 
-export function fullViewBox(layout: NotationLayout) {
+export function effectiveViewBox(layout: NotationLayout) {
   return (
     layout.viewBox ?? {
       x: 0,

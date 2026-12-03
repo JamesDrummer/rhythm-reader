@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { fullViewBox, svgViewBox } from './viewBox'
+import { effectiveViewBox, svgViewBox } from './viewBox'
 import type { Exercise, NoteEvent } from '@/model'
 import {
   buildPositionAnchors,
@@ -112,7 +112,7 @@ export const Overlay = forwardRef<OverlayHandle, OverlayProps>(function Overlay(
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 h-full w-full"
       preserveAspectRatio="xMidYMid meet"
-      viewBox={svgViewBox(fullViewBox(layout))}
+      viewBox={svgViewBox(effectiveViewBox(layout))}
     >
       {layout.noteLayouts.map(({ event, bbox, x, y }) => {
         const marker = feedback[eventKey(event)]
