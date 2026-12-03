@@ -24,10 +24,10 @@ it.each([-80, 80])(
       100,
       offset,
     )
-    expect(timing.acceptsInput(3999 + offset)).toBe(false)
-    expect(timing.acceptsInput(4000 + offset)).toBe(true)
-    expect(timing.acceptsInput(8000 + offset)).toBe(true)
-    expect(timing.acceptsInput(8001 + offset)).toBe(false)
+    expect(timing.eligibleVoices(3999 + offset).includes('hihat')).toBe(false)
+    expect(timing.eligibleVoices(4000 + offset).includes('hihat')).toBe(true)
+    expect(timing.eligibleVoices(8000 + offset).includes('hihat')).toBe(true)
+    expect(timing.eligibleVoices(8001 + offset).includes('hihat')).toBe(false)
     expect(timing.phaseAt(Math.max(8000, 8000 + offset))).toBe('grace')
     expect(timing.phaseAt(Math.max(8000, 8000 + offset) + 1)).toBe('results')
   },

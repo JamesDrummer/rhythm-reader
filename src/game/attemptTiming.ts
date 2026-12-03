@@ -1,7 +1,15 @@
 import { afterTimingEdge } from '@/scoring/timingWindow'
 import type { TransportTiming } from '@/audio'
-import { ticksPerBeat, tickToSeconds, type Exercise } from '@/model'
+import {
+  ticksPerBeat,
+  tickToSeconds,
+  VOICES,
+  type Voice,
+  type Exercise,
+} from '@/model'
 import { deriveExpectedNotes } from '@/scoring'
+
+const NO_VOICES: readonly Voice[] = []
 
 /** All decisions use absolute milliseconds on the audio clock. */
 export function createAttemptTiming(
@@ -18,6 +26,9 @@ export function createAttemptTiming(
   const noteTimes = deriveExpectedNotes(exercise).map(
     (note) => countInStartMs + note.expectedTimeMs,
   )
+  const openingVoices = VOICES.filter((voice) =>
+    exercise.events.some((event) => event.tick === 0 && event.voice === voice),
+  )
   const firstInputMs = startMs + latencyOffsetMs
   const lastInputMs =
     Math.max(endMs, Math.max(...noteTimes) + goodMs) + latencyOffsetMs
@@ -27,11 +38,13 @@ export function createAttemptTiming(
     elapsedHitTime(timeMs: number) {
       return timeMs - latencyOffsetMs - countInStartMs
     },
-    acceptsInput(timeMs: number) {
-      return (
-        !afterTimingEdge(firstInputMs, timeMs) &&
-        !afterTimingEdge(timeMs, lastInputMs)
+    eligibleVoices(timeMs: number): readonly Voice[] {
+      if (
+        afterTimingEdge(timeMs, lastInputMs) ||
+        afterTimingEdge(firstInputMs - goodMs, timeMs)
       )
+        return NO_VOICES
+      return afterTimingEdge(firstInputMs, timeMs) ? openingVoices : VOICES
     },
     phaseAt(timeMs: number) {
       if (afterTimingEdge(timeMs, resultsMs)) return 'results'

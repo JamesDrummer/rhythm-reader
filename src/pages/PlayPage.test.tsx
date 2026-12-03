@@ -255,7 +255,7 @@ describe('Play Along page lifecycle', () => {
     )
     await user.click(startButton)
     expect(
-      await screen.findByText('Get ready. Input starts after four.'),
+      await screen.findByText('Get ready for the first beat.'),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Play Snare' }),
@@ -279,7 +279,7 @@ describe('Play Along page lifecycle', () => {
     await user.click(await screen.findByRole('button', { name: 'Start' }))
     await waitFor(() =>
       expect(
-        screen.getByText('Get ready. Input starts after four.'),
+        screen.getByText('Get ready for the first beat.'),
       ).toBeInTheDocument(),
     )
 
@@ -308,7 +308,7 @@ describe('Play Along page lifecycle', () => {
     await user.click(startButton)
     await waitFor(() =>
       expect(
-        screen.getByText('Get ready. Input starts after four.'),
+        screen.getByText('Get ready for the first beat.'),
       ).toBeInTheDocument(),
     )
 
@@ -348,7 +348,7 @@ describe('Play Along page lifecycle', () => {
         </MemoryRouter>,
       )
       await user.click(await screen.findByRole('button', { name: 'Start' }))
-      await screen.findByText('Get ready. Input starts after four.')
+      await screen.findByText('Get ready for the first beat.')
       act(() => {
         // The output clock trails scheduling by 40 ms. No frame has run.
         vi.spyOn(performance, 'now').mockReturnValue(1000)
@@ -357,8 +357,8 @@ describe('Play Along page lifecycle', () => {
           contextTime: 2.05,
           performanceTime: 1000,
         })
-        inputs.keyboard[0].emit({ voice: 'kick', timeMs: 1940 })
-        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2050 })
+        inputs.keyboard[0].emit({ voice: 'kick', timeMs: 2010 })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2010 })
         runFrame()
       })
       expect(screen.getByText('Perfect')).toBeInTheDocument()
@@ -411,7 +411,7 @@ describe('Play Along page lifecycle', () => {
         </MemoryRouter>,
       )
       await user.click(await screen.findByRole('button', { name: 'Start' }))
-      await screen.findByText('Get ready. Input starts after four.')
+      await screen.findByText('Get ready for the first beat.')
       const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
       act(() => {
         audio.advanceTo(8.03)
@@ -472,7 +472,7 @@ describe('Play Along page lifecycle', () => {
       </MemoryRouter>,
     )
     await user.click(await screen.findByRole('button', { name: 'Start' }))
-    await screen.findByText('Get ready. Input starts after four.')
+    await screen.findByText('Get ready for the first beat.')
     act(() => {
       audio.advanceTo(8.05)
       transport.finish()
@@ -500,7 +500,7 @@ describe('Play Along page lifecycle', () => {
     await user.click(await screen.findByRole('button', { name: 'Start' }))
     await waitFor(() =>
       expect(
-        screen.getByText('Get ready. Input starts after four.'),
+        screen.getByText('Get ready for the first beat.'),
       ).toBeInTheDocument(),
     )
 

@@ -24,7 +24,7 @@ import {
   loadKeyboardMapping,
   type InputHit,
 } from '@/input'
-import { VOICES, type ExerciseMode, type NoteEvent } from '@/model'
+import { VOICES, type ExerciseMode, type NoteEvent, type Voice } from '@/model'
 import {
   Notation,
   type NotationClock,
@@ -71,7 +71,7 @@ function feedbackLabel(rating: HitRating): string {
 }
 
 function inputStatus(phase: GamePhase, gameMode: ExerciseMode): string {
-  if (phase === 'countIn') return 'Get ready. Input starts after four.'
+  if (phase === 'countIn') return 'Get ready for the first beat.'
   if (phase === 'playing') {
     return gameMode === 'memorise'
       ? 'From memory. Keep the pulse relaxed.'
@@ -181,7 +181,7 @@ function PlayableExercise({
   const [score, setScore] = useState<ScoreRecord | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [transportEnded, setTransportEnded] = useState(false)
-  const [waitingForInput, setWaitingForInput] = useState(true)
+  const [eligibleVoices, setEligibleVoices] = useState<readonly Voice[]>([])
   const [inputsListening, setListeningState] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ExerciseMode>(
     exercise.modes.includes('playAlong') ? 'playAlong' : exercise.modes[0],
@@ -326,7 +326,12 @@ function PlayableExercise({
 
   useEffect(() => {
     inputHandlerRef.current = (rawHit) => {
-      if (!attemptTimingRef.current?.acceptsInput(rawHit.timeMs)) return
+      if (
+        !attemptTimingRef.current
+          ?.eligibleVoices(rawHit.timeMs)
+          .includes(rawHit.voice)
+      )
+        return
       const engine = engineRef.current
       if (engine?.context.state !== 'running') return
 
@@ -409,11 +414,11 @@ function PlayableExercise({
       finaliseAttempt()
       return
     }
-    const acceptsInput = attempt.acceptsInput(nowMs)
-    setWaitingForInput(!acceptsInput)
+    const eligible = attempt.eligibleVoices(nowMs)
+    setEligibleVoices(eligible)
     setCountInBeat(nextPhase === 'countIn' ? attempt.countInBeat(nowMs) : null)
     if (phaseRef.current !== nextPhase) setGamePhase(nextPhase)
-    if (selectedMode === 'playAlong' && acceptsInput) {
+    if (selectedMode === 'playAlong' && eligible.length) {
       syncLiveFeedback(
         scoreExercise(exercise, timingWindow, hitsRef.current),
         attempt.elapsedHitTime(nowMs),
@@ -510,7 +515,7 @@ function PlayableExercise({
               loadDeviceLatencyOffset() ?? 0,
             )
           : null
-      setWaitingForInput(true)
+      setEligibleVoices([])
       setInputsListening(mode === 'attempt')
       setGamePhase(mode === 'playback' ? 'listening' : 'countIn')
     } catch (error) {
@@ -803,7 +808,7 @@ function PlayableExercise({
           <div className="mx-auto w-full max-w-4xl">
             <TouchPads
               disabled={!inputsListening}
-              waiting={waitingForInput}
+              eligibleVoices={eligibleVoices}
               source={inputSources.touch}
               voices={exerciseVoices}
             />
