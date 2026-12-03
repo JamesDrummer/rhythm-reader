@@ -62,3 +62,31 @@ it.each([true, false])(
     }
   },
 )
+
+it('uses the fresh output sample when a resumed device has a longer lag', () => {
+  const context = {
+    currentTime: 3.96,
+    sampleRate: 48000,
+    state: 'running' as const,
+    getOutputTimestamp: vi.fn<() => AudioTimestamp>(),
+  }
+  const clock = createOutputClock(() => context)
+  const now = vi.spyOn(performance, 'now')
+  try {
+    now.mockReturnValue(1000)
+    context.getOutputTimestamp.mockReturnValue({
+      performanceTime: 1000,
+      contextTime: 3.94,
+    })
+    expect(clock()).toBeCloseTo(3940)
+    now.mockReturnValue(2100)
+    context.currentTime = 4.02
+    context.getOutputTimestamp.mockReturnValue({
+      performanceTime: 2099,
+      contextTime: 3.969,
+    })
+    expect(clock()).toBeCloseTo(3970)
+  } finally {
+    now.mockRestore()
+  }
+})

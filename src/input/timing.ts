@@ -28,12 +28,16 @@ export function createOutputClock(
     // interpolate the output timestamp freely. A wall-clock gap beyond two
     // blocks signals a pause even if the tab missed the suspended state.
     const twoBlocksMs = 256000 / context.sampleRate
-    if (
-      context.state !== 'running' ||
-      (lastWallMs !== undefined &&
-        wallMs - lastWallMs - (renderMs - lastRenderMs) > twoBlocksMs)
-    ) {
+    if (context.state !== 'running') {
       earliestFreshSample = wallMs
+    } else if (lastWallMs !== undefined) {
+      const renderAdvance = Math.max(0, renderMs - lastRenderMs)
+      const latestPrePauseMs = lastWallMs + renderAdvance
+      if (wallMs - latestPrePauseMs > twoBlocksMs) {
+        // Only this much audio could have rendered before the pause. A sample
+        // later than that is already from the resumed output device.
+        earliestFreshSample = Math.max(earliestFreshSample, latestPrePauseMs)
+      }
     }
     lastWallMs = wallMs
     lastRenderMs = renderMs
