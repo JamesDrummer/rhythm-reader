@@ -184,6 +184,22 @@ describe('renderExerciseNotation', () => {
     )
   })
 
+  it('shows the augmentation dot on the rest before the last semiquaver of beat one', () => {
+    const container = document.createElement('div')
+    renderExerciseNotation(container, {
+      ...AUDIO_DEMO_EXERCISE,
+      bars: 1,
+      events: [{ voice: 'snare', tick: 360, duration: 120 }],
+    })
+    // SMuFL rest8th and augmentationDot, both inside the first stave note.
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+      '\uE4E6',
+    )
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+      '\uE1E7',
+    )
+  })
+
   it('renders grouped 6/8 without error', () => {
     const layout = render(SIX_EIGHT_PROOF_EXERCISE)
 

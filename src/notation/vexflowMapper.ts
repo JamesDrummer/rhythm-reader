@@ -7,6 +7,7 @@ import {
 } from './engravingPlan'
 import {
   Beam,
+  Dot,
   Formatter,
   Fraction,
   Renderer,
@@ -80,6 +81,7 @@ function createStaveNote(
     stemDirection: lane.stemDirection === 'up' ? Stem.UP : Stem.DOWN,
   }).setStyle(ENGRAVING_STYLE)
 
+  if (duration.endsWith('d')) Dot.buildAndAttach([note], { all: true })
   if (isRest) note.setKeyLine(0, lane.restLine)
   return note
 }
