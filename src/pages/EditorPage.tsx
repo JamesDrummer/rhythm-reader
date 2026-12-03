@@ -21,7 +21,12 @@ import {
 import { Link } from 'react-router-dom'
 import { createAudioContext, SamplePlayer, Transport } from '@/audio'
 import { Button } from '@/components/ui/button'
-import { BUILT_IN_LEVELS, parseLibraryJson, serialiseLibrary } from '@/content'
+import {
+  BUILT_IN_LEVELS,
+  mergeImportedLevels,
+  parseLibraryJson,
+  serialiseLibrary,
+} from '@/content'
 import { ExerciseGrid } from '@/editor/ExerciseGrid'
 import {
   createEditorGrid,
@@ -377,33 +382,7 @@ export function EditorPage() {
           `An exercise with the id “${duplicateExercise.id}” already exists.`,
         )
       }
-      const mergedLevels = customLevels.map((level) => ({ ...level }))
-      for (const importedLevel of imported) {
-        const existingIndex = mergedLevels.findIndex(
-          (level) => level.id === importedLevel.id,
-        )
-        if (existingIndex >= 0) {
-          const existingGuide = mergedLevels[existingIndex].guide ?? []
-          const knownSections = new Set(
-            existingGuide.map((section) => JSON.stringify(section)),
-          )
-          const addedSections = (importedLevel.guide ?? []).filter(
-            (section) => !knownSections.has(JSON.stringify(section)),
-          )
-          mergedLevels[existingIndex] = {
-            ...mergedLevels[existingIndex],
-            ...(addedSections.length
-              ? { guide: [...existingGuide, ...addedSections] }
-              : {}),
-            exercises: [
-              ...mergedLevels[existingIndex].exercises,
-              ...importedLevel.exercises,
-            ],
-          }
-        } else {
-          mergedLevels.push({ ...importedLevel, custom: true })
-        }
-      }
+      const mergedLevels = mergeImportedLevels(customLevels, imported)
       await saveLevels(mergedLevels)
       setStatus(
         `Imported ${imported.reduce(

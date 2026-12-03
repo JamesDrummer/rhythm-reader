@@ -419,3 +419,37 @@ export function toLibraryFormat(levels: readonly Level[]): LibraryLevel[] {
 export function serialiseLibrary(levels: readonly Level[]): string {
   return `${JSON.stringify(toLibraryFormat(levels), null, 2)}\n`
 }
+
+export function mergeImportedLevels(
+  customLevels: readonly Level[],
+  imported: readonly Level[],
+): Level[] {
+  const mergedLevels = customLevels.map((level) => ({ ...level }))
+  for (const importedLevel of imported) {
+    const existingIndex = mergedLevels.findIndex(
+      (level) => level.id === importedLevel.id,
+    )
+    if (existingIndex >= 0) {
+      const existingGuide = mergedLevels[existingIndex].guide ?? []
+      const knownSections = new Set(
+        existingGuide.map((section) => JSON.stringify(section)),
+      )
+      const addedSections = (importedLevel.guide ?? []).filter(
+        (section) => !knownSections.has(JSON.stringify(section)),
+      )
+      mergedLevels[existingIndex] = {
+        ...mergedLevels[existingIndex],
+        ...(addedSections.length
+          ? { guide: [...existingGuide, ...addedSections] }
+          : {}),
+        exercises: [
+          ...mergedLevels[existingIndex].exercises,
+          ...importedLevel.exercises,
+        ],
+      }
+    } else {
+      mergedLevels.push({ ...importedLevel, custom: true })
+    }
+  }
+  return mergedLevels
+}

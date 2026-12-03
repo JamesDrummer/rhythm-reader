@@ -437,10 +437,11 @@ function PlayableExercise({
       finaliseAttempt()
       return
     }
-    setWaitingForInput(!attempt.acceptsInput(nowMs))
+    const acceptsInput = attempt.acceptsInput(nowMs)
+    setWaitingForInput(!acceptsInput)
     setCountInBeat(nextPhase === 'countIn' ? attempt.countInBeat(nowMs) : null)
     if (phaseRef.current !== nextPhase) setGamePhase(nextPhase)
-    if (selectedMode === 'playAlong' && attempt.acceptsInput(nowMs)) {
+    if (selectedMode === 'playAlong' && acceptsInput) {
       syncLiveFeedback(
         scoreExercise(exercise, timingWindow, hitsRef.current),
         attempt.elapsedHitTime(nowMs),

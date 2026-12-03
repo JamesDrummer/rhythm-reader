@@ -321,16 +321,17 @@ export function assertEngravableGuide(exercise: Exercise): void {
           event,
           endTick: event.tick + writtenDuration,
         })
-        if (
-          event.tuplet?.num !== entry.tuplet?.num ||
-          event.tuplet?.den !== entry.tuplet?.den
-        ) {
-          throw new EngravingError(
-            `Inconsistent tuplet at tick ${event.tick}`,
-            event,
-          )
-        }
         renderedEvents.add(event)
+      }
+      const written = entry.writtenEvent
+      if (
+        written.tuplet?.num !== entry.tuplet?.num ||
+        written.tuplet?.den !== entry.tuplet?.den
+      ) {
+        throw new EngravingError(
+          `Inconsistent tuplet at tick ${written.tick}`,
+          written,
+        )
       }
       if (entry.tuplet && entry.duration !== writtenDuration) {
         throw new EngravingError(

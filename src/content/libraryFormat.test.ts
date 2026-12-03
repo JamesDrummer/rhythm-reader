@@ -147,6 +147,19 @@ describe('built-in library JSON format', () => {
     )
   })
 
+  it('preserves a two-system hand chord with different written subdivisions', () => {
+    const level = structuredClone(mixedLevel)
+    const key = level.guide![0].key![0]
+    key.notationSystems = 2
+    key.events = [
+      { voice: 'hihat', tick: 0, duration: 480 },
+      { voice: 'snare', tick: 0, duration: 160, tuplet: { num: 3, den: 2 } },
+    ]
+    expect(parseLibraryJson(serialiseLibrary([level]))[0].guide).toEqual(
+      level.guide,
+    )
+  })
+
   it('preserves interlocking hands with overlapping written values', () => {
     const level = structuredClone(mixedLevel)
     const key = level.guide![0].key![0]

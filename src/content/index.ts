@@ -3,6 +3,7 @@ export { CUSTOM_LEVELS_STORAGE_PREFIX, CustomSource } from './CustomSource'
 export { MergedExerciseSource } from './MergedExerciseSource'
 export {
   parseLibraryJson,
+  mergeImportedLevels,
   serialiseLibrary,
   toLibraryFormat,
   type EventGroup,
