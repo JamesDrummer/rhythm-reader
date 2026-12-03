@@ -87,6 +87,39 @@ function positionedCounts(
   })
 }
 
+function labelledLayout(
+  exercise: NotationProps['exercise'],
+  layout: NotationLayout,
+  noteLabels: readonly NotationNoteLabel[],
+  counts: readonly NotationCount[],
+  cropToContent: boolean,
+) {
+  const labels = positionedNoteLabels(exercise, layout, noteLabels)
+  const countLabels = positionedCounts(exercise, layout, counts)
+  const mappedViewBox = fullViewBox(layout)
+  const labelledBottom = labels.length
+    ? Math.max(...labels.map(({ y }) => y + NOTE_LABEL_HEIGHT)) +
+      ANNOTATION_CROP_MARGIN
+    : mappedViewBox.y + mappedViewBox.height
+  const labelledTop = countLabels.length
+    ? Math.min(...countLabels.map(({ y }) => y)) - ANNOTATION_CROP_MARGIN
+    : mappedViewBox.y
+  const croppedTop = Math.min(mappedViewBox.y, labelledTop)
+  const croppedBottom = Math.max(
+    mappedViewBox.y + mappedViewBox.height,
+    labelledBottom,
+  )
+  const viewBox = cropToContent
+    ? {
+        ...mappedViewBox,
+        y: croppedTop,
+        height: croppedBottom - croppedTop,
+      }
+    : mappedViewBox
+
+  return { ...layout, viewBox, labels, countLabels }
+}
+
 export function Notation({
   exercise,
   clock,
@@ -100,7 +133,9 @@ export function Notation({
   label = `${exercise.title} drum notation`,
 }: NotationProps) {
   const outputRef = useRef<HTMLDivElement>(null)
-  const [layout, setLayout] = useState<NotationLayout | null>(null)
+  const [layout, setLayout] = useState<ReturnType<
+    typeof labelledLayout
+  > | null>(null)
   const hasOverlay = clock !== undefined || overlayRef !== undefined
 
   useLayoutEffect(() => {
@@ -114,36 +149,21 @@ export function Notation({
         narrow ? 1 : exercise.bars,
         { cropToContent, showClef, showTimeSignature },
       )
-      const labels = positionedNoteLabels(exercise, nextLayout, noteLabels)
-      const countLabels = positionedCounts(exercise, nextLayout, counts)
-      const mappedViewBox = fullViewBox(nextLayout)
-      const labelledBottom = labels.length
-        ? Math.max(...labels.map(({ y }) => y + NOTE_LABEL_HEIGHT)) +
-          ANNOTATION_CROP_MARGIN
-        : mappedViewBox.y + mappedViewBox.height
-      const labelledTop = countLabels.length
-        ? Math.min(...countLabels.map(({ y }) => y)) - ANNOTATION_CROP_MARGIN
-        : mappedViewBox.y
-      const croppedTop = Math.min(mappedViewBox.y, labelledTop)
-      const croppedBottom = Math.max(
-        mappedViewBox.y + mappedViewBox.height,
-        labelledBottom,
+      const labelled = labelledLayout(
+        exercise,
+        nextLayout,
+        noteLabels,
+        counts,
+        cropToContent,
       )
-      const viewBox = cropToContent
-        ? {
-            ...mappedViewBox,
-            y: croppedTop,
-            height: croppedBottom - croppedTop,
-          }
-        : mappedViewBox
-
+      const { viewBox } = labelled
       output
         .querySelector('svg')
         ?.setAttribute(
           'viewBox',
           `${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`,
         )
-      setLayout({ ...nextLayout, viewBox })
+      setLayout(labelled)
     }
 
     render()
@@ -154,11 +174,7 @@ export function Notation({
     return () => observer.disconnect()
   }, [counts, cropToContent, exercise, noteLabels, showClef, showTimeSignature])
 
-  const labels = layout
-    ? positionedNoteLabels(exercise, layout, noteLabels)
-    : []
-  const countLabels = layout ? positionedCounts(exercise, layout, counts) : []
-  const viewBox = layout ? fullViewBox(layout) : undefined
+  const { labels = [], countLabels = [], viewBox } = layout ?? {}
 
   return (
     <div

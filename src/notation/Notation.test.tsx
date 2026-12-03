@@ -170,7 +170,7 @@ describe('Notation static annotations', () => {
     )
   })
 
-  it('positions labels from noteLayouts and updates them after resize', () => {
+  it('keeps counts and note labels in the same engraving crop after resizing', () => {
     let resize: (() => void) | undefined
     class ResizeObserverMock {
       constructor(callback: ResizeObserverCallback) {
@@ -181,28 +181,40 @@ describe('Notation static annotations', () => {
       disconnect() {}
     }
     vi.stubGlobal('ResizeObserver', ResizeObserverMock)
-    vi.mocked(renderExerciseNotation)
-      .mockReturnValueOnce(layout(123, 150))
-      .mockReturnValueOnce(layout(287, 160))
+    const layouts = [layout(123, 150), layout(287, 160)]
+    vi.mocked(renderExerciseNotation).mockImplementation((container) => {
+      appendSvg(container)
+      return {
+        ...layouts.shift()!,
+        viewBox: { x: 0, y: 50, width: 540, height: 100 },
+      }
+    })
 
     const { container } = render(
       <Notation
+        counts={[{ tick: 0, text: '1' }]}
+        cropToContent
         exercise={exercise}
         noteLabels={[{ eventIndex: 0, text: 'Beat one' }]}
       />,
     )
 
-    const label = container.querySelector('[data-note-label-index="0"]')
-    expect(label).toHaveAttribute('x', '123')
-    expect(label).toHaveAttribute('y', '174')
-
+    function expectAnnotations(x: string, lowerY: string) {
+      const label = container.querySelector('[data-note-label-index="0"]')
+      const count = container.querySelector('[data-count-tick="0"]')
+      expect(label).toHaveAttribute('x', x)
+      expect(label).toHaveAttribute('y', lowerY)
+      expect(count).toHaveAttribute('x', x)
+      expect(count).toHaveAttribute('y', '20')
+      const [stave, annotations] = container.querySelectorAll('svg')
+      const crop = stave.getAttribute('viewBox')!
+      expect(annotations).toHaveAttribute('viewBox', crop)
+      const [, top, , height] = crop.split(' ').map(Number)
+      expect(top).toBeLessThan(20)
+      expect(top + height).toBeGreaterThan(Number(lowerY) + 12)
+    }
+    expectAnnotations('123', '174')
     act(() => resize?.())
-
-    expect(
-      container.querySelector('[data-note-label-index="0"]'),
-    ).toHaveAttribute('x', '287')
-    expect(
-      container.querySelector('[data-note-label-index="0"]'),
-    ).toHaveAttribute('y', '184')
+    expectAnnotations('287', '184')
   })
 })
