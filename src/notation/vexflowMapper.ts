@@ -121,7 +121,7 @@ function renderBar(
   lanes: readonly Lane[],
   barIndex: number,
   stave: Stave,
-): EventNoteReference[] {
+) {
   const references: EventNoteReference[] = []
   const voices: VexVoice[] = []
   const allBeams: Beam[] = []
@@ -192,8 +192,18 @@ function renderBar(
     .formatToStave(voices, stave, { context, alignRests: false })
   voices.forEach((voice) => voice.draw(context, stave))
   allBeams.forEach((beam) => beam.setContext(context).draw())
+  const ornaments =
+    allTuplets.length && context instanceof SVGContext
+      ? context.openGroup('bar-tuplets')
+      : undefined
   allTuplets.forEach((tuplet) => tuplet.setContext(context).draw())
-  return references
+  if (ornaments) context.closeGroup()
+  const ornamentBoxes = [
+    ...(ornaments?.querySelectorAll<SVGGraphicsElement>(
+      'text, rect:not([opacity="0"])',
+    ) ?? []),
+  ].flatMap((element) => (element.getBBox ? [element.getBBox()] : []))
+  return { references, ornamentBoxes }
 }
 
 /**
@@ -241,6 +251,7 @@ export function renderExerciseNotation(
   const lanes = createLanes(exercise)
   const references: EventNoteReference[] = []
   const staves: Stave[] = []
+  const ornamentsByBar: DOMRect[][] = []
 
   for (let bar = 0; bar < exercise.bars; bar += 1) {
     const row = Math.floor(bar / safeBarsPerLine)
@@ -260,7 +271,9 @@ export function renderExerciseNotation(
     }
     stave.setContext(context).draw()
     staves.push(stave)
-    references.push(...renderBar(context, exercise, lanes, bar, stave))
+    const rendered = renderBar(context, exercise, lanes, bar, stave)
+    references.push(...rendered.references)
+    ornamentsByBar.push(rendered.ornamentBoxes)
   }
 
   const noteLayouts: NoteLayout[] = references
@@ -308,7 +321,15 @@ export function renderExerciseNotation(
       endX: stave.getNoteEndX(),
       staffTop,
       staffBottom: stave.getBottomLineBottomY(),
-      contentTop: Math.min(staffTop, ...barNoteTops),
+      contentTop: Math.min(
+        staffTop,
+        ...barNoteTops,
+        ...ornamentsByBar[index].map((box) => box.y),
+      ),
+      contentBottom: Math.max(
+        stave.getBottomLineBottomY(),
+        ...ornamentsByBar[index].map((box) => box.y + box.height),
+      ),
     }
   })
   let viewBox: LayoutBox = { x: 0, y: 0, width, height }
@@ -317,7 +338,7 @@ export function renderExerciseNotation(
       ...barLayouts.map(({ contentTop: barContentTop }) => barContentTop),
     )
     const contentBottom = Math.max(
-      ...barLayouts.map(({ staffBottom }) => staffBottom),
+      ...barLayouts.map(({ contentBottom }) => contentBottom),
       ...noteContentBoxes.map(({ box }) => box.y + box.height),
     )
     viewBox = {

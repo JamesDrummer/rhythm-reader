@@ -168,6 +168,17 @@ describe('built-in library JSON format', () => {
     )
   })
 
+  it('identifies the onset that cuts a hand note off the grid', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events = [
+      { voice: 'hihat', tick: 0, duration: 480 },
+      { voice: 'snare', tick: 241, duration: 120 },
+    ]
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      'levels[0].guide[0].key[0].events[1]: Unsupported notation duration: 241 ticks',
+    )
+  })
+
   it('identifies the event following an unwriteable rest', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events = [0, 241, 960].map((tick) => ({

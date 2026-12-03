@@ -48,7 +48,10 @@ function positionedNoteLabels(
         event.tick >= bar.startTick &&
         (event.tick < bar.endTick || index === layout.barLayouts.length - 1),
     )
-    const staffBottom = barLayout?.staffBottom ?? layout.staffBounds.bottom
+    const staffBottom =
+      barLayout?.contentBottom ??
+      barLayout?.staffBottom ??
+      layout.staffBounds.bottom
 
     return [
       {

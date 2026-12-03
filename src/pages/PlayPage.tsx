@@ -18,13 +18,13 @@ import {
 import { createAttemptTiming } from '@/game/attemptTiming'
 import { calloutRatingForHit, visibleNoteFeedback } from '@/game/liveFeedback'
 import {
+  createOutputTimeline,
   performanceTimeToAudioTimeMs,
   KeyboardInput,
   keyCodeLabel,
   loadDeviceLatencyOffset,
   loadKeyboardMapping,
   TouchPadInput,
-  type AudioTimeline,
   type InputHit,
 } from '@/input'
 import { VOICES, type ExerciseMode, type NoteEvent } from '@/model'
@@ -55,20 +55,7 @@ interface AudioEngineRef {
 }
 
 function createInputSources(engineRef: AudioEngineRef) {
-  const audioTimeline: AudioTimeline = {
-    get currentTime() {
-      return engineRef.current?.context.currentTime ?? 0
-    },
-    getOutputTimestamp() {
-      const context = engineRef.current?.context
-      return (
-        context?.getOutputTimestamp?.() ?? {
-          contextTime: context?.currentTime ?? 0,
-          performanceTime: performance.now(),
-        }
-      )
-    },
-  }
+  const audioTimeline = createOutputTimeline(() => engineRef.current?.context)
 
   return {
     timeline: audioTimeline,

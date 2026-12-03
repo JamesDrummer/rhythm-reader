@@ -21,6 +21,7 @@ const DURATION_SPECS = [
 ] as const
 
 interface TupletSpec {
+  source: NoteEvent
   start: number
   step: number
   num: number
@@ -31,6 +32,7 @@ export interface TimelineEntry {
   tick: number
   duration: number
   events: NoteEvent[]
+  durationSource?: NoteEvent
   tuplet?: TupletSpec
 }
 
@@ -149,6 +151,7 @@ function tupletSpecs(
     if (start + span > barTicks)
       throw new EngravingError('A tuplet group extends beyond its bar', event)
     const spec = {
+      source: event,
       start,
       step: event.duration,
       num: event.tuplet.num,
@@ -237,10 +240,11 @@ function buildTimeline(
     const nextEvent = [...localEvents.keys()]
       .filter((tick) => tick > cursor)
       .toSorted((left, right) => left - right)[0]
-    const nextTuplet = tuplets.find(
-      (candidate) => candidate.start > cursor,
-    )?.start
-    const nextPosition = Math.min(nextEvent ?? barTicks, nextTuplet ?? barTicks)
+    const nextTuplet = tuplets.find((candidate) => candidate.start > cursor)
+    const nextPosition = Math.min(
+      nextEvent ?? barTicks,
+      nextTuplet?.start ?? barTicks,
+    )
     const eventsAtTick = localEvents.get(cursor)
     if (eventsAtTick?.length) {
       const writtenDuration = mergeToShortestDuration
@@ -249,7 +253,16 @@ function buildTimeline(
       const duration = mergeToShortestDuration
         ? Math.min(writtenDuration, nextPosition - cursor)
         : writtenDuration
-      entries.push({ tick: cursor, duration, events: eventsAtTick })
+      const durationSource =
+        duration < writtenDuration
+          ? (localEvents.get(nextPosition)?.[0] ?? nextTuplet?.source)
+          : undefined
+      entries.push({
+        tick: cursor,
+        duration,
+        events: eventsAtTick,
+        durationSource,
+      })
       cursor += duration
       continue
     }
@@ -288,9 +301,10 @@ export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
       if (entry.events.length)
         throw new EngravingError(
           `Unsupported notation duration: ${ticks} ticks`,
-          entry.events.reduce((shortest, event) =>
-            event.duration < shortest.duration ? event : shortest,
-          ),
+          entry.durationSource ??
+            entry.events.reduce((shortest, event) =>
+              event.duration < shortest.duration ? event : shortest,
+            ),
         )
       const ordered = laneEvents.toSorted((a, b) => a.tick - b.tick)
       throw new EngravingError(

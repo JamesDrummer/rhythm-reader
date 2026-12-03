@@ -408,18 +408,25 @@ describe('Play Along page lifecycle', () => {
     await user.click(await screen.findByRole('button', { name: 'Start' }))
     await screen.findByText('Get ready. Input starts after four.')
     act(() => {
-      audio.advanceTo(5)
+      audio.advanceTo(8.03)
+      vi.spyOn(performance, 'now').mockReturnValue(1000)
       audio.context.getOutputTimestamp.mockReturnValue({
-        contextTime: 5,
+        contextTime: 7.99,
         performanceTime: 1000,
       })
+      frame!(0)
       audio.suspend()
-      vi.spyOn(performance, 'now').mockReturnValue(16000)
+      vi.mocked(performance.now).mockReturnValue(16000)
       frame!(0)
     })
     expect(screen.queryByText('Where your hits landed')).toBeNull()
     act(() => {
       audio.unlock()
+      audio.advanceTo(8.07)
+      frame!(0)
+    })
+    expect(screen.queryByText('Where your hits landed')).toBeNull()
+    act(() => {
       audio.advanceTo(9)
       audio.context.getOutputTimestamp.mockReturnValue({
         contextTime: 9,
