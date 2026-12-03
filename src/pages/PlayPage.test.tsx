@@ -391,7 +391,7 @@ describe('Play Along page lifecycle', () => {
     },
   )
 
-  it.each(['stale', 'unavailable'])(
+  it.each(['stale', 'unavailable', 'unseen before suspension'])(
     'waits for the output clock when resumed with a %s timestamp',
     async (sample) => {
       let frame: FrameRequestCallback | undefined
@@ -412,22 +412,32 @@ describe('Play Along page lifecycle', () => {
       )
       await user.click(await screen.findByRole('button', { name: 'Start' }))
       await screen.findByText('Get ready. Input starts after four.')
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
       act(() => {
         audio.advanceTo(8.03)
-        const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
         audio.context.getOutputTimestamp.mockReturnValue({
           contextTime: 7.99,
           performanceTime: 1000,
         })
         frame!(0)
         audio.suspend()
-        clock.mockReturnValue(16000)
+        clock.mockReturnValue(
+          sample === 'unseen before suspension' ? 1040 : 16000,
+        )
+        if (sample === 'unseen before suspension') {
+          // This sample advanced just before suspension, after the previous frame.
+          audio.context.getOutputTimestamp.mockReturnValue({
+            contextTime: 8.0,
+            performanceTime: 1010,
+          })
+        }
         frame!(0)
       })
       expect(screen.queryByText('Where your hits landed')).toBeNull()
       act(() => {
         audio.unlock()
         audio.advanceTo(8.07)
+        if (sample === 'unseen before suspension') clock.mockReturnValue(1070)
         if (sample === 'unavailable')
           audio.context.getOutputTimestamp.mockReturnValue({
             contextTime: 0,
@@ -438,6 +448,7 @@ describe('Play Along page lifecycle', () => {
       expect(screen.queryByText('Where your hits landed')).toBeNull()
       act(() => {
         audio.advanceTo(9)
+        clock.mockReturnValue(16000)
         audio.context.getOutputTimestamp.mockReturnValue({
           contextTime: 9,
           performanceTime: 16000,

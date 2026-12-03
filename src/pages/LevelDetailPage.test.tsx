@@ -149,7 +149,7 @@ describe('LevelDetailPage', () => {
     ).toHaveTextContent('1')
   })
 
-  it('places an instrument label below the stem of a two-system kick', async () => {
+  it('fits simultaneous instrument labels below the downward kick stem', async () => {
     const level = {
       ...BUILT_IN_LEVELS[1],
       guide: [
@@ -159,8 +159,14 @@ describe('LevelDetailPage', () => {
             {
               label: 'Kick',
               bars: 1 as const,
-              events: [{ voice: 'kick' as const, tick: 0, duration: 480 }],
-              noteLabels: [{ eventIndex: 0, text: 'Bass drum' }],
+              events: [
+                { voice: 'kick' as const, tick: 0, duration: 480 },
+                { voice: 'snare' as const, tick: 0, duration: 480 },
+              ],
+              noteLabels: [
+                { eventIndex: 0, text: 'Bass drum' },
+                { eventIndex: 1, text: 'Snare drum' },
+              ],
             },
           ],
         },
@@ -170,9 +176,19 @@ describe('LevelDetailPage', () => {
       loadLevels: () => Promise.resolve([BUILT_IN_LEVELS[0], level]),
     })
     const tile = await screen.findByRole('img', { name: 'Kick notation' })
-    const stem = tile.querySelector('.vf-stem path')!
+    const kick = within(tile).getByText('Bass drum')
+    const snare = within(tile).getByText('Snare drum')
+    expect(
+      Math.abs(
+        Number(snare.getAttribute('y')) - Number(kick.getAttribute('y')),
+      ),
+    ).toBeGreaterThanOrEqual(12)
+    const stems = [...tile.querySelectorAll('.vf-stem path')]
     const stemYs = [
-      ...stem.getAttribute('d')!.matchAll(/[ML]\s*[-.\d]+[ ,]+([-.\d]+)/g),
+      ...stems
+        .map((stem) => stem.getAttribute('d'))
+        .join(' ')
+        .matchAll(/[ML]\s*[-.\d]+[ ,]+([-.\d]+)/g),
     ].map((match) => Number(match[1]))
     expect(stemYs.length).toBeGreaterThan(1)
     expect(

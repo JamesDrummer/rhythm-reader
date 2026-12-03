@@ -104,18 +104,37 @@ function labelledLayout(
   const labels = positionedNoteLabels(exercise, layout, noteLabels)
   const countLabels = positionedCounts(exercise, layout, counts)
   const mappedViewBox = fullViewBox(layout)
-  const annotations = [...labels, ...countLabels]
   let left = mappedViewBox.x
   let right = left + mappedViewBox.width
-  if (cropToContent && annotations.length) {
+  if (labels.length || countLabels.length) {
     const context = document.createElement('canvas').getContext('2d')
     if (context) {
       context.font = `${ANNOTATION_FONT.fontWeight} ${ANNOTATION_FONT.fontSize}px ${ANNOTATION_FONT.fontFamily}`
-      for (const { x, text } of annotations) {
-        const halfWidth = context.measureText(text).width / 2
-        left = Math.min(left, x - halfWidth - ANNOTATION_CROP_MARGIN)
-        right = Math.max(right, x + halfWidth + ANNOTATION_CROP_MARGIN)
+      const place = (
+        annotations: { x: number; y: number; text: string }[],
+        direction: 1 | -1,
+      ) => {
+        const placed: { left: number; right: number; y: number }[] = []
+        const lineHeight = ANNOTATION_FONT.fontSize + 4
+        for (const annotation of annotations) {
+          const halfWidth = context.measureText(annotation.text).width / 2
+          const start = annotation.x - halfWidth
+          const end = annotation.x + halfWidth
+          const overlaps = placed.filter(
+            (box) => start < box.right + 2 && end > box.left - 2,
+          )
+          while (
+            overlaps.some((box) => Math.abs(box.y - annotation.y) < lineHeight)
+          ) {
+            annotation.y += direction * lineHeight
+          }
+          placed.push({ left: start, right: end, y: annotation.y })
+          left = Math.min(left, start - ANNOTATION_CROP_MARGIN)
+          right = Math.max(right, end + ANNOTATION_CROP_MARGIN)
+        }
       }
+      place(labels, 1)
+      place(countLabels, -1)
     }
   }
   const labelledBottom = labels.length
@@ -195,9 +214,7 @@ export function Notation({
         : new ResizeObserver(render)
     observer?.observe(output)
     const fonts =
-      cropToContent && (counts.length || noteLabels.length)
-        ? document.fonts
-        : undefined
+      counts.length || noteLabels.length ? document.fonts : undefined
     fonts?.addEventListener('loadingdone', render)
     return () => {
       observer?.disconnect()
