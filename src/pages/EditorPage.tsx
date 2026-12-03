@@ -385,6 +385,7 @@ export function EditorPage() {
         if (existingIndex >= 0) {
           mergedLevels[existingIndex] = {
             ...mergedLevels[existingIndex],
+            guide: mergedLevels[existingIndex].guide ?? importedLevel.guide,
             exercises: [
               ...mergedLevels[existingIndex].exercises,
               ...importedLevel.exercises,

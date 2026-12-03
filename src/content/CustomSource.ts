@@ -41,12 +41,13 @@ export class CustomSource implements WritableExerciseSource {
   saveLevels(scope: CatalogueScope, levels: readonly Level[]): Promise<void> {
     assertValidLevels(levels)
     const storedLevels = levels.map(
-      ({ description, exercises, id, order, title }): Level => ({
+      ({ description, exercises, guide, id, order, title }): Level => ({
         id,
         title,
         description,
         order,
         exercises,
+        guide,
       }),
     )
     this.storage?.setItem(storageKey(scope), JSON.stringify(storedLevels))

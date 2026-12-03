@@ -101,6 +101,20 @@ describe('Exercise editor', () => {
     const importedLevel: Level = {
       id: 'custom-imported-level',
       title: 'Imported level',
+      guide: [
+        {
+          text: 'Count the snare.',
+          key: [
+            {
+              label: 'Snare',
+              bars: 1,
+              events: [{ voice: 'snare', tick: 0, duration: 480 }],
+              counts: [{ tick: 0, text: '1' }],
+              noteLabels: [{ eventIndex: 0, text: 'Snare' }],
+            },
+          ],
+        },
+      ],
       description: 'Restored from a backup.',
       order: 100,
       exercises: [
