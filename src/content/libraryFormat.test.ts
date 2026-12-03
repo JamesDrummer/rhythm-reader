@@ -204,6 +204,17 @@ describe('built-in library JSON format', () => {
     )
   })
 
+  it('identifies the off-grid tuplet in a mixed group', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events = [
+      { voice: 'snare', tick: 0, duration: 160, tuplet: { num: 3, den: 2 } },
+      { voice: 'snare', tick: 160, duration: 320, tuplet: { num: 3, den: 2 } },
+    ]
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      'levels[0].guide[0].key[0].events[1]: Tuplet event is off its group grid at tick 160',
+    )
+  })
+
   it('identifies the overflowing tuplet in the original event order', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events = [

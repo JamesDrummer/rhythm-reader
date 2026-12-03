@@ -414,7 +414,9 @@ describe('built-in exercise library', () => {
       ...guideSnippets,
     ]) {
       const output = document.createElement('div')
-      const layout = renderExerciseNotation(output, exercise)
+      const layout = renderExerciseNotation(output, exercise, exercise.bars, {
+        guideKey: guideSnippets.includes(exercise),
+      })
 
       expect(output.querySelector('svg'), exercise.id).not.toBeNull()
       expect(layout.noteLayouts, exercise.id).toHaveLength(
@@ -456,10 +458,8 @@ describe('built-in exercise library', () => {
       const rendered = render(
         createElement(Notation, {
           counts,
-          cropToContent: true,
+          guideKey: true,
           exercise,
-          showClef: false,
-          showTimeSignature: false,
         }),
       )
       const renderedCounts =

@@ -163,10 +163,10 @@ export function Notation({
   overlayRef,
   noteLabels = EMPTY_NOTE_LABELS,
   counts = EMPTY_COUNTS,
-  guideKey = false,
-  cropToContent = guideKey,
-  showClef = !guideKey,
-  showTimeSignature = !guideKey,
+  guideKey,
+  cropToContent,
+  showClef,
+  showTimeSignature,
   className,
   label = `${exercise.title} drum notation`,
 }: NotationProps) {
@@ -192,7 +192,7 @@ export function Notation({
         nextLayout,
         noteLabels,
         counts,
-        cropToContent,
+        nextLayout.cropped ?? false,
       )
       const { viewBox } = labelled
       output.querySelector('svg')?.setAttribute('viewBox', svgViewBox(viewBox))

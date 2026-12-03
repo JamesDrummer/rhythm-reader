@@ -26,6 +26,7 @@ const exercise: Exercise = {
 
 function layout(x: number, staffBottom: number): NotationLayout {
   return {
+    cropped: true,
     width: 540,
     height: 216,
     noteLayouts: [

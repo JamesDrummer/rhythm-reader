@@ -366,6 +366,7 @@ export function renderExerciseNotation(
     width,
     height,
     viewBox,
+    cropped: cropToContent,
     noteLayouts,
     barBoundaries,
     barLayouts,

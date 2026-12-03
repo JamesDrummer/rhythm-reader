@@ -129,6 +129,11 @@ function tupletSpecs(
     const start = Math.floor(localTick / span) * span
     if (start + span > barTicks)
       throw new EngravingError('A tuplet group extends beyond its bar', event)
+    if ((localTick - start) % event.duration !== 0)
+      throw new EngravingError(
+        `Tuplet event is off its group grid at tick ${event.tick}`,
+        event,
+      )
     const spec = {
       source: event,
       start,
