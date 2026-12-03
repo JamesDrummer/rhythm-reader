@@ -134,9 +134,7 @@ vi.mock('@/notation', () => ({
   ),
 }))
 
-vi.mock('@/input', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/input')>()
-
+const fakeAdapters = vi.hoisted(() => {
   class FakeInputSource {
     private readonly listeners = new Set<(hit: unknown) => void>()
 
@@ -173,15 +171,14 @@ vi.mock('@/input', async (importOriginal) => {
     pointerDown() {}
   }
 
-  return {
-    ...actual,
-    createInputSources: (getContext: () => AudioContext | undefined) => ({
-      positionMs: actual.createOutputClock(getContext).positionMs,
-      keyboard: new FakeKeyboardInput(),
-      touch: new FakeTouchPadInput(),
-    }),
-  }
+  return { FakeKeyboardInput, FakeTouchPadInput }
 })
+vi.mock('@/input/KeyboardInput', () => ({
+  KeyboardInput: fakeAdapters.FakeKeyboardInput,
+}))
+vi.mock('@/input/TouchPadInput', () => ({
+  TouchPadInput: fakeAdapters.FakeTouchPadInput,
+}))
 
 afterEach(() => {
   cleanup()
@@ -355,12 +352,13 @@ describe('Play Along page lifecycle', () => {
       act(() => {
         // The output clock trails scheduling by 40 ms. No frame has run.
         vi.spyOn(performance, 'now').mockReturnValue(1000)
-        audio.advanceTo(2.085)
+        audio.advanceTo(2.09)
         audio.context.getOutputTimestamp.mockReturnValue({
-          contextTime: 2.045,
+          contextTime: 2.05,
           performanceTime: 1000,
         })
-        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2045 })
+        inputs.keyboard[0].emit({ voice: 'kick', timeMs: 1940 })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2050 })
         runFrame()
       })
       expect(screen.getByText('Perfect')).toBeInTheDocument()

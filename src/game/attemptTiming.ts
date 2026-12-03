@@ -18,8 +18,7 @@ export function createAttemptTiming(
   const noteTimes = deriveExpectedNotes(exercise).map(
     (note) => countInStartMs + note.expectedTimeMs,
   )
-  const firstInputMs =
-    Math.min(startMs, Math.min(...noteTimes) - goodMs) + latencyOffsetMs
+  const firstInputMs = startMs + latencyOffsetMs
   const lastInputMs =
     Math.max(endMs, Math.max(...noteTimes) + goodMs) + latencyOffsetMs
   const resultsMs = Math.max(endMs, lastInputMs)

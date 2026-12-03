@@ -47,10 +47,6 @@ interface AudioEngine {
   transport: Transport
 }
 
-function createPlayInputs(engine: { current: AudioEngine | null }) {
-  return createInputSources(() => engine.current?.context)
-}
-
 type GamePhase =
   | 'ready'
   | 'loading'
@@ -210,9 +206,10 @@ function PlayableExercise({
     setPhase(nextPhase)
   }, [])
 
-  // The factory stores the ref for event-time getters; it does not read it now.
+  const getContext = useCallback(() => engineRef.current?.context, [])
+  // The input clock calls getContext only when an adapter or frame reads it.
   // eslint-disable-next-line react-hooks/refs
-  const inputSources = useMemo(() => createPlayInputs(engineRef), [])
+  const [inputSources] = useState(() => createInputSources(getContext))
   const notationClock = useMemo<NotationClock>(
     () => ({
       getElapsedTicks: () => {
@@ -234,11 +231,9 @@ function PlayableExercise({
       inputsListeningRef.current = listening
       setListeningState(listening)
       if (listening) {
-        inputSources.keyboard.start()
-        inputSources.touch.start()
+        inputSources.start()
       } else {
-        inputSources.keyboard.stop()
-        inputSources.touch.stop()
+        inputSources.stop()
       }
     },
     [inputSources],
@@ -383,18 +378,12 @@ function PlayableExercise({
   })
 
   useEffect(() => {
-    const unsubscribeKeyboard = inputSources.keyboard.subscribe((hit) =>
+    const unsubscribe = inputSources.subscribe((hit) =>
       inputHandlerRef.current(hit),
     )
-    const unsubscribeTouch = inputSources.touch.subscribe((hit) =>
-      inputHandlerRef.current(hit),
-    )
-
     return () => {
-      unsubscribeKeyboard()
-      unsubscribeTouch()
-      inputSources.keyboard.stop()
-      inputSources.touch.stop()
+      unsubscribe()
+      inputSources.stop()
     }
   }, [inputSources])
 
