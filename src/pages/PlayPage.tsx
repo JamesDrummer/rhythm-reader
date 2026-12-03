@@ -431,7 +431,7 @@ function PlayableExercise({
   const advanceAttempt = useCallback(() => {
     const attempt = attemptTimingRef.current
     if (!attempt || engineRef.current?.context.state !== 'running') return
-    const nowMs = inputSources.audioTimeMs()
+    const nowMs = inputSources.audioTimeMs({ confirmed: true })
     const nextPhase = attempt.phaseAt(nowMs)
     if (nextPhase === 'results') {
       finaliseAttempt()

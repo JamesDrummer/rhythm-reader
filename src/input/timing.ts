@@ -8,15 +8,15 @@ type OutputTimeline = Pick<
 /** Read the audible clock for keyboard, touch, scoring and visuals. */
 export function createOutputClock(
   getContext: () => OutputTimeline | undefined,
-): AudioClock {
+) {
   let outputLagMs = 0
-  let lastAudibleMs = 0
-  let lastWallMs: number | undefined
+  let confirmedMs = 0
+  let renderAdvancedAt: number | undefined
   let lastRenderMs = 0
   let earliestFreshSample = -Infinity
   let lastSampleTime: number | undefined
 
-  return () => {
+  return (options?: { confirmed: boolean }) => {
     const context = getContext()
     if (!context) return 0
     const wallMs = performance.now()
@@ -28,21 +28,26 @@ export function createOutputClock(
     // interpolate the output timestamp freely. A wall-clock gap beyond two
     // blocks signals a pause even if the tab missed the suspended state.
     const twoBlocksMs = 256000 / context.sampleRate
+    const renderAdvanced =
+      renderAdvancedAt === undefined || renderMs !== lastRenderMs
     if (context.state !== 'running') {
       earliestFreshSample = wallMs
-    } else if (lastWallMs !== undefined) {
+    } else if (renderAdvancedAt !== undefined) {
       const renderAdvance = Math.max(0, renderMs - lastRenderMs)
-      const latestPrePauseMs = lastWallMs + renderAdvance
+      const latestPrePauseMs = renderAdvancedAt + renderAdvance
       if (wallMs - latestPrePauseMs > twoBlocksMs) {
         // Only this much audio could have rendered before the pause. A sample
         // later than that is already from the resumed output device.
         earliestFreshSample = Math.max(earliestFreshSample, latestPrePauseMs)
       }
     }
-    lastWallMs = wallMs
-    lastRenderMs = renderMs
+    if (renderAdvanced) {
+      renderAdvancedAt = wallMs
+      lastRenderMs = renderMs
+    }
 
     let audibleMs = renderMs - outputLagMs
+    let nativeProgress = renderAdvanced
     if (
       sampledAt !== undefined &&
       sampledAt > 0 &&
@@ -54,12 +59,15 @@ export function createOutputClock(
       if (Number.isFinite(projected) && projected <= renderMs) {
         audibleMs = projected
         if (sampledAt !== lastSampleTime) {
+          nativeProgress = true
           lastSampleTime = sampledAt
           outputLagMs = renderMs - projected
         }
       }
     }
-    lastAudibleMs = Math.max(lastAudibleMs, audibleMs)
-    return lastAudibleMs
+    // Reads between audio updates can interpolate hits. Only native progress
+    // can permanently advance the clock used to settle an attempt.
+    if (nativeProgress) confirmedMs = Math.max(confirmedMs, audibleMs)
+    return options?.confirmed ? confirmedMs : Math.max(confirmedMs, audibleMs)
   }
 }

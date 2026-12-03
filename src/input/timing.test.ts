@@ -103,6 +103,11 @@ it('does not extrapolate the last pre-pause sample across a stationary render cl
   try {
     now.mockReturnValue(1000)
     expect(clock()).toBe(3995)
+    for (const time of [1004, 1008, 1012, 1016]) {
+      now.mockReturnValue(time)
+      clock()
+      expect(clock({ confirmed: true })).toBe(3995)
+    }
     now.mockReturnValue(1020)
     expect(clock()).toBe(3995)
   } finally {
