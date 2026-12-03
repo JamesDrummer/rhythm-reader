@@ -157,9 +157,9 @@ export function CalibratePage() {
       await engine.player.preload()
 
       const { context } = engine
-      const audioTimeMs = createOutputClock(() => context)
-      const keyboard = new KeyboardInput(audioTimeMs)
-      const touch = new TouchPadInput(audioTimeMs)
+      const { hitTimeMs } = createOutputClock(() => context)
+      const keyboard = new KeyboardInput(hitTimeMs)
+      const touch = new TouchPadInput(hitTimeMs)
       keyboardRef.current = keyboard
       touchRef.current = touch
       setTouchSource(touch)

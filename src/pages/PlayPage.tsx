@@ -54,12 +54,12 @@ interface AudioEngineRef {
 }
 
 function createInputSources(engineRef: AudioEngineRef) {
-  const audioTimeMs = createOutputClock(() => engineRef.current?.context)
+  const clock = createOutputClock(() => engineRef.current?.context)
 
   return {
-    audioTimeMs,
-    keyboard: new KeyboardInput(audioTimeMs),
-    touch: new TouchPadInput(audioTimeMs),
+    positionMs: clock.positionMs,
+    keyboard: new KeyboardInput(clock.hitTimeMs),
+    touch: new TouchPadInput(clock.hitTimeMs),
   }
 }
 
@@ -230,7 +230,7 @@ function PlayableExercise({
     () => ({
       getElapsedTicks: () => {
         const outputTime = attemptTimingRef.current
-          ? inputSources.audioTimeMs() / 1000
+          ? inputSources.positionMs() / 1000
           : undefined
         const position = engineRef.current?.transport.getPosition(outputTime)
         return position && position.phase !== 'idle'
@@ -431,7 +431,7 @@ function PlayableExercise({
   const advanceAttempt = useCallback(() => {
     const attempt = attemptTimingRef.current
     if (!attempt || engineRef.current?.context.state !== 'running') return
-    const nowMs = inputSources.audioTimeMs({ confirmed: true })
+    const nowMs = inputSources.positionMs()
     const nextPhase = attempt.phaseAt(nowMs)
     if (nextPhase === 'results') {
       finaliseAttempt()

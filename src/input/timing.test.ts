@@ -17,21 +17,21 @@ it('holds its initial fallback position until measured output catches up', () =>
       contextTime: 0,
       performanceTime: 0,
     })
-    expect(clock()).toBe(1000)
+    expect(clock.positionMs()).toBe(1000)
     context.currentTime = 1.016
     now.mockReturnValue(1016)
     context.getOutputTimestamp.mockReturnValue({
       contextTime: 0.916,
       performanceTime: 1016,
     })
-    expect(clock()).toBe(1000)
+    expect(clock.positionMs()).toBe(1000)
     context.currentTime = 1.12
     now.mockReturnValue(1120)
     context.getOutputTimestamp.mockReturnValue({
       contextTime: 1.02,
       performanceTime: 1120,
     })
-    expect(clock()).toBe(1020)
+    expect(clock.positionMs()).toBe(1020)
   } finally {
     now.mockRestore()
   }
@@ -48,12 +48,12 @@ it.each([true, false])(
         state: 'running',
         getOutputTimestamp: () => ({ contextTime: 1, performanceTime: 1000 }),
       }))
-      const pad = new TouchPadInput(clock)
+      const pad = new TouchPadInput(clock.hitTimeMs)
       const received = vi.fn()
       pad.subscribe(received)
       pad.start()
       now.mockReturnValue(1000)
-      if (sampledByFrame) expect(clock()).toBe(1000)
+      if (sampledByFrame) expect(clock.positionMs()).toBe(1000)
       now.mockReturnValue(1002)
       pad.pointerDown('snare')
       expect(received).toHaveBeenCalledWith({ voice: 'snare', timeMs: 1002 })
@@ -78,14 +78,14 @@ it('uses the fresh output sample when a resumed device has a longer lag', () => 
       performanceTime: 1000,
       contextTime: 3.94,
     })
-    expect(clock()).toBeCloseTo(3940)
+    expect(clock.positionMs()).toBeCloseTo(3940)
     now.mockReturnValue(2100)
     context.currentTime = 4.02
     context.getOutputTimestamp.mockReturnValue({
       performanceTime: 2099,
       contextTime: 3.969,
     })
-    expect(clock()).toBeCloseTo(3970)
+    expect(clock.positionMs()).toBeCloseTo(3970)
   } finally {
     now.mockRestore()
   }
@@ -102,14 +102,16 @@ it('does not extrapolate the last pre-pause sample across a stationary render cl
   const now = vi.spyOn(performance, 'now')
   try {
     now.mockReturnValue(1000)
-    expect(clock()).toBe(3995)
-    for (const time of [1004, 1008, 1012, 1016]) {
+    expect(clock.positionMs()).toBe(3995)
+    now.mockReturnValue(1004)
+    expect(clock.hitTimeMs()).toBe(3999)
+    for (const time of [1005, 1008, 1012, 1016]) {
       now.mockReturnValue(time)
-      clock()
-      expect(clock({ confirmed: true })).toBe(3995)
+      expect(clock.positionMs()).toBe(3995)
     }
     now.mockReturnValue(1020)
-    expect(clock()).toBe(3995)
+    expect(clock.positionMs()).toBe(3995)
+    expect(clock.hitTimeMs()).toBe(3999)
   } finally {
     now.mockRestore()
   }
