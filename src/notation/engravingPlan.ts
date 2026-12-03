@@ -298,7 +298,22 @@ export function assertEngravableGuide(exercise: Exercise): void {
   const renderedEvents = new Set<NoteEvent>()
   for (const lane of createLanes(exercise)) {
     for (const entry of laneTimeline(exercise, lane, 0)) {
-      for (const event of entry.events) renderedEvents.add(event)
+      if (entry.events.length === 0) continue
+      for (const event of entry.events) {
+        if (
+          event.tuplet?.num !== entry.tuplet?.num ||
+          event.tuplet?.den !== entry.tuplet?.den
+        ) {
+          throw new RangeError(`Inconsistent tuplet at tick ${event.tick}`)
+        }
+        renderedEvents.add(event)
+      }
+      const shortest = Math.min(...entry.events.map((event) => event.duration))
+      if (entry.tuplet && entry.duration !== shortest) {
+        throw new RangeError(
+          `Inconsistent tuplet duration at tick ${entry.tick}`,
+        )
+      }
     }
   }
   if (renderedEvents.size !== exercise.events.length) {

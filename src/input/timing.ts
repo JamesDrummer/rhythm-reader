@@ -1,4 +1,4 @@
-import type { AudioTimeline, InputHit } from './types'
+import type { AudioTimeline } from './types'
 
 /**
  * Maps performance.now() onto the Web Audio clock. getOutputTimestamp gives
@@ -24,12 +24,4 @@ export function performanceTimeToAudioTimeMs(
   }
 
   return timeline.currentTime * 1_000
-}
-
-/** Scoring consumes this corrected timestamp in the next milestone. */
-export function applyDeviceLatencyOffset(
-  hit: InputHit,
-  deviceLatencyOffset: number,
-): InputHit {
-  return { ...hit, timeMs: hit.timeMs - deviceLatencyOffset }
 }

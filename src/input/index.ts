@@ -17,10 +17,7 @@ export {
   saveKeyboardMapping,
   type KeyboardMapping,
 } from './storage'
-export {
-  applyDeviceLatencyOffset,
-  performanceTimeToAudioTimeMs,
-} from './timing'
+export { performanceTimeToAudioTimeMs } from './timing'
 export type {
   AudioTimeline,
   InputHit,

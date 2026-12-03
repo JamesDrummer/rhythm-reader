@@ -6,7 +6,6 @@ import {
   SamplePlayer,
   Transport,
   type TransportMode,
-  type TransportTiming,
 } from '@/audio'
 import { TouchPads } from '@/components/TouchPads'
 import { Button } from '@/components/ui/button'
@@ -194,7 +193,6 @@ function PlayableExercise({
   const { exercise } = catalogueExercise
   const { progressScope, progressStore } = useAppServices()
   const engineRef = useRef<AudioEngine | null>(null)
-  const timingRef = useRef<TransportTiming | null>(null)
   const attemptTimingRef = useRef<ReturnType<
     typeof createAttemptTiming
   > | null>(null)
@@ -319,8 +317,7 @@ function PlayableExercise({
     if (!attemptTimingRef.current) return
     attemptTimingRef.current = null
     const engine = engineRef.current
-    const timing = timingRef.current
-    if (!engine || !timing) return
+    if (!engine) return
 
     setInputsActive(false)
     const finalScore = scoreExercise(exercise, timingWindow, hitsRef.current)
@@ -361,8 +358,7 @@ function PlayableExercise({
     inputHandlerRef.current = (rawHit) => {
       if (!attemptTimingRef.current?.acceptsInput(rawHit.timeMs)) return
       const engine = engineRef.current
-      const timing = timingRef.current
-      if (!engine || !timing) return
+      if (!engine) return
 
       try {
         engine.player.playNow(rawHit.voice)
@@ -443,9 +439,7 @@ function PlayableExercise({
 
   const advanceAttempt = useCallback(() => {
     const attempt = attemptTimingRef.current
-    const engine = engineRef.current
-    const timing = timingRef.current
-    if (!attempt || !engine || !timing) return
+    if (!attempt) return
     const nowMs = performanceTimeToAudioTimeMs(inputSources.timeline)
     const nextPhase = attempt.phaseAt(nowMs)
     if (nextPhase === 'results') {
@@ -531,7 +525,6 @@ function PlayableExercise({
           setGamePhase('error')
         },
       })
-      timingRef.current = timing
       attemptTimingRef.current =
         mode === 'attempt'
           ? createAttemptTiming(

@@ -136,6 +136,17 @@ describe('built-in library JSON format', () => {
     )
   })
 
+  it('rejects a straight note that the guide would engrave as a triplet', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events = [
+      { voice: 'snare', tick: 0, duration: 160, tuplet: { num: 3, den: 2 } },
+      { voice: 'snare', tick: 160, duration: 240 },
+    ]
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      'levels[0].guide[0].key[0].events: Inconsistent tuplet at tick 160',
+    )
+  })
+
   it('rejects a guide duration that cannot be engraved at its library path', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events[0].duration = 121
