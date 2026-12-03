@@ -178,6 +178,17 @@ describe('built-in library JSON format', () => {
     )
   })
 
+  it('attributes an unsupported chord value to the shortest event', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events = [
+      { voice: 'hihat', tick: 0, duration: 480 },
+      { voice: 'snare', tick: 0, duration: 121 },
+    ]
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      'levels[0].guide[0].key[0].events[1]: Unsupported notation duration: 121 ticks',
+    )
+  })
+
   it('rejects a guide duration that cannot be engraved at its library path', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events[0].duration = 121

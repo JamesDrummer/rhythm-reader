@@ -10,7 +10,11 @@ import type {
 } from './types'
 import { renderExerciseNotation } from './vexflowMapper'
 
-const NOTE_LABEL_HEIGHT = 12
+const ANNOTATION_FONT = {
+  fontFamily: 'Montserrat, sans-serif',
+  fontSize: 12,
+  fontWeight: 600,
+} as const
 const ANNOTATION_CROP_MARGIN = 8
 const COUNT_STAFF_MARGIN = 8
 const EMPTY_NOTE_LABELS: readonly NotationNoteLabel[] = []
@@ -81,7 +85,7 @@ function positionedCounts(
       {
         ...count,
         x: position.x,
-        y: rowTop - NOTE_LABEL_HEIGHT - COUNT_STAFF_MARGIN,
+        y: rowTop - ANNOTATION_FONT.fontSize - COUNT_STAFF_MARGIN,
       },
     ]
   })
@@ -103,7 +107,7 @@ function labelledLayout(
   if (cropToContent && annotations.length) {
     const context = document.createElement('canvas').getContext('2d')
     if (context) {
-      context.font = '600 12px Montserrat, sans-serif'
+      context.font = `${ANNOTATION_FONT.fontWeight} ${ANNOTATION_FONT.fontSize}px ${ANNOTATION_FONT.fontFamily}`
       for (const { x, text } of annotations) {
         const halfWidth = context.measureText(text).width / 2
         left = Math.min(left, x - halfWidth - ANNOTATION_CROP_MARGIN)
@@ -112,7 +116,7 @@ function labelledLayout(
     }
   }
   const labelledBottom = labels.length
-    ? Math.max(...labels.map(({ y }) => y + NOTE_LABEL_HEIGHT)) +
+    ? Math.max(...labels.map(({ y }) => y + ANNOTATION_FONT.fontSize)) +
       ANNOTATION_CROP_MARGIN
     : mappedViewBox.y + mappedViewBox.height
   const labelledTop = countLabels.length
@@ -230,9 +234,7 @@ export function Notation({
               data-note-label-index={eventIndex}
               dominantBaseline="hanging"
               fill="currentColor"
-              fontFamily="Montserrat, sans-serif"
-              fontSize="12"
-              fontWeight="600"
+              {...ANNOTATION_FONT}
               key={`${eventIndex}-${labelIndex}`}
               textAnchor="middle"
               x={x}
@@ -246,9 +248,7 @@ export function Notation({
               data-count-tick={tick}
               dominantBaseline="hanging"
               fill="currentColor"
-              fontFamily="Montserrat, sans-serif"
-              fontSize="12"
-              fontWeight="600"
+              {...ANNOTATION_FONT}
               key={`${tick}-${countIndex}`}
               textAnchor="middle"
               x={x}

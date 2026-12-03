@@ -288,7 +288,9 @@ export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
       if (entry.events.length)
         throw new EngravingError(
           `Unsupported notation duration: ${ticks} ticks`,
-          entry.events[0],
+          entry.events.reduce((shortest, event) =>
+            event.duration < shortest.duration ? event : shortest,
+          ),
         )
       const ordered = laneEvents.toSorted((a, b) => a.tick - b.tick)
       throw new EngravingError(
