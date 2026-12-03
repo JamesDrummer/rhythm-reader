@@ -90,3 +90,22 @@ it('uses the fresh output sample when a resumed device has a longer lag', () => 
     now.mockRestore()
   }
 })
+
+it('does not extrapolate the last pre-pause sample across a stationary render clock', () => {
+  const context = {
+    currentTime: 4.035,
+    sampleRate: 48000,
+    state: 'running' as const,
+    getOutputTimestamp: () => ({ contextTime: 3.995, performanceTime: 1000 }),
+  }
+  const clock = createOutputClock(() => context)
+  const now = vi.spyOn(performance, 'now')
+  try {
+    now.mockReturnValue(1000)
+    expect(clock()).toBe(3995)
+    now.mockReturnValue(1020)
+    expect(clock()).toBe(3995)
+  } finally {
+    now.mockRestore()
+  }
+})

@@ -46,7 +46,7 @@ export function createOutputClock(
     if (
       sampledAt !== undefined &&
       sampledAt > 0 &&
-      sampledAt >= earliestFreshSample &&
+      sampledAt > earliestFreshSample &&
       sampledOutput !== undefined &&
       Number.isFinite(sampledOutput)
     ) {
