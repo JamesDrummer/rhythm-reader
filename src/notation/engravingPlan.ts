@@ -229,21 +229,18 @@ function buildTimeline(
       continue
     }
 
+    const nextEvent = [...localEvents.keys()]
+      .filter((tick) => tick > cursor)
+      .toSorted((left, right) => left - right)[0]
+    const nextTuplet = tuplets.find(
+      (candidate) => candidate.start > cursor,
+    )?.start
+    const nextPosition = Math.min(nextEvent ?? barTicks, nextTuplet ?? barTicks)
     const eventsAtTick = localEvents.get(cursor)
     if (eventsAtTick?.length) {
       const writtenDuration = mergeToShortestDuration
         ? Math.min(...eventsAtTick.map((event) => event.duration))
         : eventsAtTick[0].duration
-      const nextEvent = [...localEvents.keys()]
-        .filter((tick) => tick > cursor)
-        .toSorted((left, right) => left - right)[0]
-      const nextTuplet = tuplets.find(
-        (candidate) => candidate.start > cursor,
-      )?.start
-      const nextPosition = Math.min(
-        nextEvent ?? barTicks,
-        nextTuplet ?? barTicks,
-      )
       const duration = mergeToShortestDuration
         ? Math.min(writtenDuration, nextPosition - cursor)
         : writtenDuration
@@ -252,13 +249,6 @@ function buildTimeline(
       continue
     }
 
-    const nextEvent = [...localEvents.keys()]
-      .filter((tick) => tick > cursor)
-      .toSorted((left, right) => left - right)[0]
-    const nextTuplet = tuplets.find(
-      (candidate) => candidate.start > cursor,
-    )?.start
-    const nextPosition = Math.min(nextEvent ?? barTicks, nextTuplet ?? barTicks)
     appendRests(entries, cursor, nextPosition, boundaries)
     cursor = nextPosition
   }

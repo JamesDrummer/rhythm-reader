@@ -1,3 +1,4 @@
+import { afterTimingEdge } from '@/scoring/timingWindow'
 import type { TransportTiming } from '@/audio'
 import { ticksPerBeat, tickToSeconds, type Exercise } from '@/model'
 import { deriveExpectedNotes } from '@/scoring'
@@ -28,10 +29,13 @@ export function createAttemptTiming(
       return timeMs - latencyOffsetMs - countInStartMs
     },
     acceptsInput(timeMs: number) {
-      return timeMs >= firstInputMs && timeMs <= lastInputMs
+      return (
+        !afterTimingEdge(firstInputMs, timeMs) &&
+        !afterTimingEdge(timeMs, lastInputMs)
+      )
     },
     phaseAt(timeMs: number) {
-      if (timeMs > lastInputMs) return 'results'
+      if (afterTimingEdge(timeMs, lastInputMs)) return 'results'
       if (timeMs >= endMs) return 'grace'
       if (timeMs >= startMs) return 'playing'
       return 'countIn'

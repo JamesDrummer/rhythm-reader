@@ -111,7 +111,11 @@ export const Overlay = forwardRef<OverlayHandle, OverlayProps>(function Overlay(
       aria-hidden="true"
       className="pointer-events-none absolute inset-0 h-full w-full"
       preserveAspectRatio="xMidYMid meet"
-      viewBox={`0 0 ${layout.width} ${layout.height}`}
+      viewBox={
+        layout.viewBox
+          ? `${layout.viewBox.x} ${layout.viewBox.y} ${layout.viewBox.width} ${layout.viewBox.height}`
+          : `0 0 ${layout.width} ${layout.height}`
+      }
     >
       {layout.noteLayouts.map(({ event, bbox, x, y }) => {
         const marker = feedback[eventKey(event)]

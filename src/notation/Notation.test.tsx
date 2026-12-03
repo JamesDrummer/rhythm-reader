@@ -195,7 +195,12 @@ describe('Notation static annotations', () => {
         counts={[{ tick: 0, text: '1' }]}
         cropToContent
         exercise={exercise}
-        noteLabels={[{ eventIndex: 0, text: 'Beat one' }]}
+        noteLabels={[
+          {
+            eventIndex: 0,
+            text: 'Closed hi-hat struck with the right hand, above the snare',
+          },
+        ]}
       />,
     )
 
@@ -209,7 +214,10 @@ describe('Notation static annotations', () => {
       const [stave, annotations] = container.querySelectorAll('svg')
       const crop = stave.getAttribute('viewBox')!
       expect(annotations).toHaveAttribute('viewBox', crop)
-      const [, top, , height] = crop.split(' ').map(Number)
+      const [left, top, width, height] = crop.split(' ').map(Number)
+      const halfLabelWidth = (label!.textContent!.length * 8) / 2
+      expect(left).toBeLessThan(Number(x) - halfLabelWidth)
+      expect(left + width).toBeGreaterThan(Number(x) + halfLabelWidth)
       expect(top).toBeLessThan(20)
       expect(top + height).toBeGreaterThan(Number(lowerY) + 12)
     }

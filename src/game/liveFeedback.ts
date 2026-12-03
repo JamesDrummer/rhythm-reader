@@ -1,3 +1,4 @@
+import { afterTimingEdge } from '@/scoring/timingWindow'
 import type { Exercise, NoteEvent } from '@/model'
 import {
   classifyLiveHit,
@@ -24,7 +25,7 @@ export function visibleNoteFeedback(
   return record.noteResults.flatMap((result) => {
     const isSettledMiss =
       result.rating === 'miss' &&
-      elapsedAttemptMs > result.expectedTimeMs + goodWindowMs
+      afterTimingEdge(elapsedAttemptMs, result.expectedTimeMs + goodWindowMs)
 
     return result.hitIndex !== null || isSettledMiss
       ? [{ event: result.event, rating: result.rating }]

@@ -97,6 +97,20 @@ function labelledLayout(
   const labels = positionedNoteLabels(exercise, layout, noteLabels)
   const countLabels = positionedCounts(exercise, layout, counts)
   const mappedViewBox = fullViewBox(layout)
+  const annotations = [...labels, ...countLabels]
+  let left = mappedViewBox.x
+  let right = left + mappedViewBox.width
+  if (cropToContent && annotations.length) {
+    const context = document.createElement('canvas').getContext('2d')
+    if (context) {
+      context.font = '600 12px Montserrat, sans-serif'
+      for (const { x, text } of annotations) {
+        const halfWidth = context.measureText(text).width / 2
+        left = Math.min(left, x - halfWidth - ANNOTATION_CROP_MARGIN)
+        right = Math.max(right, x + halfWidth + ANNOTATION_CROP_MARGIN)
+      }
+    }
+  }
   const labelledBottom = labels.length
     ? Math.max(...labels.map(({ y }) => y + NOTE_LABEL_HEIGHT)) +
       ANNOTATION_CROP_MARGIN
@@ -111,7 +125,8 @@ function labelledLayout(
   )
   const viewBox = cropToContent
     ? {
-        ...mappedViewBox,
+        x: left,
+        width: right - left,
         y: croppedTop,
         height: croppedBottom - croppedTop,
       }
@@ -167,11 +182,20 @@ export function Notation({
     }
 
     render()
-    if (typeof ResizeObserver === 'undefined') return
-
-    const observer = new ResizeObserver(render)
-    observer.observe(output)
-    return () => observer.disconnect()
+    const observer =
+      typeof ResizeObserver === 'undefined'
+        ? undefined
+        : new ResizeObserver(render)
+    observer?.observe(output)
+    const fonts =
+      cropToContent && (counts.length || noteLabels.length)
+        ? document.fonts
+        : undefined
+    fonts?.addEventListener('loadingdone', render)
+    return () => {
+      observer?.disconnect()
+      fonts?.removeEventListener('loadingdone', render)
+    }
   }, [counts, cropToContent, exercise, noteLabels, showClef, showTimeSignature])
 
   const { labels = [], countLabels = [], viewBox } = layout ?? {}
