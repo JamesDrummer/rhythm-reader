@@ -1,0 +1,64 @@
+import { expect, it, vi } from 'vitest'
+import { createOutputClock } from './timing'
+import { TouchPadInput } from './TouchPadInput'
+
+it('holds its initial fallback position until measured output catches up', () => {
+  const context = {
+    currentTime: 1,
+    sampleRate: 48000,
+    state: 'running' as const,
+    getOutputTimestamp: vi.fn<() => AudioTimestamp>(),
+  }
+  const clock = createOutputClock(() => context)
+  const now = vi.spyOn(performance, 'now')
+  try {
+    now.mockReturnValue(1000)
+    context.getOutputTimestamp.mockReturnValue({
+      contextTime: 0,
+      performanceTime: 0,
+    })
+    expect(clock()).toBe(1000)
+    context.currentTime = 1.016
+    now.mockReturnValue(1016)
+    context.getOutputTimestamp.mockReturnValue({
+      contextTime: 0.916,
+      performanceTime: 1016,
+    })
+    expect(clock()).toBe(1000)
+    context.currentTime = 1.12
+    now.mockReturnValue(1120)
+    context.getOutputTimestamp.mockReturnValue({
+      contextTime: 1.02,
+      performanceTime: 1120,
+    })
+    expect(clock()).toBe(1020)
+  } finally {
+    now.mockRestore()
+  }
+})
+
+it.each([true, false])(
+  'timestamps a pad hit within one render quantum when sampled by a frame beforehand: %s',
+  (sampledByFrame) => {
+    const now = vi.spyOn(performance, 'now')
+    try {
+      const clock = createOutputClock(() => ({
+        currentTime: 1.04,
+        sampleRate: 48000,
+        state: 'running',
+        getOutputTimestamp: () => ({ contextTime: 1, performanceTime: 1000 }),
+      }))
+      const pad = new TouchPadInput(clock)
+      const received = vi.fn()
+      pad.subscribe(received)
+      pad.start()
+      now.mockReturnValue(1000)
+      if (sampledByFrame) expect(clock()).toBe(1000)
+      now.mockReturnValue(1002)
+      pad.pointerDown('snare')
+      expect(received).toHaveBeenCalledWith({ voice: 'snare', timeMs: 1002 })
+    } finally {
+      now.mockRestore()
+    }
+  },
+)

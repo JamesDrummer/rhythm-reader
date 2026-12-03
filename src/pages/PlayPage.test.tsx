@@ -17,6 +17,7 @@ const audio = vi.hoisted(() => {
     return Promise.resolve()
   })
   const context = {
+    sampleRate: 48000,
     getOutputTimestamp: vi.fn<() => AudioTimestamp>(),
     get currentTime() {
       return currentTime

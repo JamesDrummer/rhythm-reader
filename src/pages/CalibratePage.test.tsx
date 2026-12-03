@@ -5,6 +5,7 @@ import { CalibratePage } from './CalibratePage'
 
 const audio = vi.hoisted(() => ({
   currentTime: 0,
+  sampleRate: 48000,
   state: 'running',
   getOutputTimestamp: vi.fn<() => AudioTimestamp>(),
   close: vi.fn(),
