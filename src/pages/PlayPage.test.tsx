@@ -313,7 +313,7 @@ describe('Play Along page lifecycle', () => {
       const exercise: Exercise = {
         ...BUILT_IN_LEVELS[0].exercises[0],
         id: 'late-snare',
-        tempo: 120,
+        tempo: 125,
         events: [
           { voice: 'snare', tick: 0, duration: 120 },
           { voice: 'snare', tick: 1800, duration: 120 },
@@ -346,20 +346,20 @@ describe('Play Along page lifecycle', () => {
       act(() => {
         // The output clock trails scheduling by 40 ms. No frame has run.
         vi.spyOn(performance, 'now').mockReturnValue(1000)
-        audio.advanceTo(2.165)
+        audio.advanceTo(2.085)
         audio.context.getOutputTimestamp.mockReturnValue({
-          contextTime: 2.125,
+          contextTime: 2.045,
           performanceTime: 1000,
         })
-        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2125 })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2045 })
         frame!(0)
       })
       expect(screen.getByText('Perfect')).toBeInTheDocument()
-      // Final snare at 3.925 s. Its +160 ms Good window extends past the bar end.
+      // Final snare at 3.770 s. Its +160 ms Good window extends past the bar end.
       act(() => {
-        audio.advanceTo(4.205)
+        audio.advanceTo(4.05)
         audio.context.getOutputTimestamp.mockReturnValue({
-          contextTime: 4.165,
+          contextTime: 4.01,
           performanceTime: 1000,
         })
         if (order === 'transport first') {
@@ -369,13 +369,13 @@ describe('Play Along page lifecycle', () => {
           frame!(0)
           transport.finish()
         }
-        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4165 })
-        audio.advanceTo(4.21)
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4010 })
+        audio.advanceTo(4.055)
         audio.context.getOutputTimestamp.mockReturnValue({
-          contextTime: 4.17,
+          contextTime: 4.015,
           performanceTime: 1000,
         })
-        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4170 })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4015 })
         frame!(0)
         transport.finish()
       })

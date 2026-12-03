@@ -42,12 +42,12 @@ export interface Lane {
   mergeToShortestDuration?: boolean
 }
 
-function durationSpec(ticks: number): string {
-  const spec = DURATION_SPECS.find((candidate) => candidate.ticks === ticks)
-  if (!spec) {
-    throw new RangeError(`Unsupported notation duration: ${ticks} ticks`)
+export class EngravingError extends RangeError {
+  readonly event?: NoteEvent
+  constructor(message: string, event?: NoteEvent) {
+    super(message)
+    this.event = event
   }
-  return spec.vex
 }
 
 export function effectiveGrouping(timeSignature: TimeSignature): number[] {
@@ -214,7 +214,12 @@ function buildTimeline(
     const tuplet = tupletsAtTick.get(cursor)
     if (tuplet) {
       if (cursor + tuplet.step * tuplet.num > barTicks) {
-        throw new RangeError('A tuplet group extends beyond its bar')
+        throw new EngravingError(
+          'A tuplet group extends beyond its bar',
+          events.find(
+            (event) => event.tuplet && event.tick >= barStart + cursor,
+          ),
+        )
       }
       for (let index = 0; index < tuplet.num; index += 1) {
         const tick = cursor + index * tuplet.step
@@ -277,7 +282,21 @@ export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
     const ticks = ratio
       ? (entry.duration * ratio.num) / ratio.den
       : entry.duration
-    return { ...entry, writtenDuration: durationSpec(ticks) }
+    const spec = DURATION_SPECS.find((candidate) => candidate.ticks === ticks)
+    if (!spec) {
+      const tick = barStart + entry.tick
+      if (entry.events.length)
+        throw new EngravingError(
+          `Unsupported notation duration: ${ticks} ticks`,
+          entry.events[0],
+        )
+      const ordered = laneEvents.toSorted((a, b) => a.tick - b.tick)
+      throw new EngravingError(
+        `Unsupported rest of ${ticks} ticks at tick ${tick}`,
+        ordered.find((event) => event.tick > tick) ?? ordered.at(-1),
+      )
+    }
+    return { ...entry, writtenDuration: spec.vex }
   })
 }
 
@@ -294,19 +313,26 @@ export function assertEngravableGuide(exercise: Exercise): void {
           event.tuplet?.num !== entry.tuplet?.num ||
           event.tuplet?.den !== entry.tuplet?.den
         ) {
-          throw new RangeError(`Inconsistent tuplet at tick ${event.tick}`)
+          throw new EngravingError(
+            `Inconsistent tuplet at tick ${event.tick}`,
+            event,
+          )
         }
         renderedEvents.add(event)
       }
       const shortest = Math.min(...entry.events.map((event) => event.duration))
       if (entry.duration !== shortest) {
-        throw new RangeError(
+        throw new EngravingError(
           `Overlapping written durations at tick ${entry.tick}`,
+          entry.events.find((event) => event.duration === shortest),
         )
       }
     }
   }
   if (renderedEvents.size !== exercise.events.length) {
-    throw new RangeError('An event falls inside another note or tuplet group')
+    throw new EngravingError(
+      'An event falls inside another note or tuplet group',
+      exercise.events.find((event) => !renderedEvents.has(event)),
+    )
   }
 }

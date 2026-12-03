@@ -143,7 +143,7 @@ describe('built-in library JSON format', () => {
       { voice: 'snare', tick: 160, duration: 240 },
     ]
     expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
-      'levels[0].guide[0].key[0].events: Inconsistent tuplet at tick 160',
+      'levels[0].guide[0].key[0].events[1]: Inconsistent tuplet at tick 160',
     )
   })
 
@@ -152,6 +152,18 @@ describe('built-in library JSON format', () => {
     level.guide![0].key![0].events[0].duration = 480
     expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
       'Overlapping written durations at tick 0',
+    )
+  })
+
+  it('identifies the event following an unwriteable rest', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events = [0, 241, 960].map((tick) => ({
+      voice: 'snare',
+      tick,
+      duration: 240,
+    }))
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      'levels[0].guide[0].key[0].events[1]: Unsupported rest of 1 ticks at tick 240',
     )
   })
 
