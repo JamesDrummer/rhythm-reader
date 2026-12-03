@@ -434,8 +434,9 @@ function PlayableExercise({
     timingWindow,
   ])
 
+  const attemptInProgress = ['countIn', 'playing', 'grace'].includes(phase)
   useEffect(() => {
-    if (!['countIn', 'playing', 'grace'].includes(phase)) return
+    if (!attemptInProgress) return
     let frameId = 0
     const update = () => {
       advanceAttempt()
@@ -454,7 +455,7 @@ function PlayableExercise({
       window.clearInterval(deadlineCheck)
       window.removeEventListener('pagehide', advanceAttempt)
     }
-  }, [advanceAttempt, phase, transportEnded])
+  }, [advanceAttempt, attemptInProgress, transportEnded])
 
   const startTransport = async (mode: Exclude<TransportMode, 'layered'>) => {
     const runId = runIdRef.current + 1
@@ -613,7 +614,6 @@ function PlayableExercise({
     )
   }
 
-  const attemptInProgress = ['countIn', 'playing', 'grace'].includes(phase)
   const controlsDisabled = phase === 'loading' || attemptInProgress
   const showTouchPads = phase === 'loading' || attemptInProgress
 

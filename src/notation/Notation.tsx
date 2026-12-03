@@ -95,7 +95,6 @@ function labelledLayout(
   layout: NotationLayout,
   noteLabels: readonly NotationNoteLabel[],
   counts: readonly NotationCount[],
-  cropToContent: boolean,
 ) {
   const labels = positionedNoteLabels(exercise, layout, noteLabels)
   const countLabels = positionedCounts(exercise, layout, counts)
@@ -145,7 +144,7 @@ function labelledLayout(
     mappedViewBox.y + mappedViewBox.height,
     labelledBottom,
   )
-  const viewBox = cropToContent
+  const viewBox = layout.cropped
     ? {
         x: left,
         width: right - left,
@@ -187,13 +186,7 @@ export function Notation({
         narrow ? 1 : exercise.bars,
         { guideKey, cropToContent, showClef, showTimeSignature },
       )
-      const labelled = labelledLayout(
-        exercise,
-        nextLayout,
-        noteLabels,
-        counts,
-        nextLayout.cropped ?? false,
-      )
+      const labelled = labelledLayout(exercise, nextLayout, noteLabels, counts)
       const { viewBox } = labelled
       output.querySelector('svg')?.setAttribute('viewBox', svgViewBox(viewBox))
       setLayout(labelled)
