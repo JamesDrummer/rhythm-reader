@@ -207,28 +207,31 @@ describe('renderExerciseNotation', () => {
     )
   })
 
-  it('keeps the written dotted crotchet and the intervening onset in one system', () => {
-    const container = document.createElement('div')
-    const layout = renderExerciseNotation(
-      container,
-      {
-        ...AUDIO_DEMO_EXERCISE,
-        bars: 1,
-        notationSystems: 1,
-        events: [
-          { voice: 'hihat', tick: 0, duration: 720 },
-          { voice: 'snare', tick: 480, duration: 240 },
-        ],
-      },
-      1,
-      { guideKey: true },
-    )
-    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
-      '\uE1E7',
-    )
-    expect(layout.noteLayouts).toHaveLength(2)
-    expect(layout.noteLayouts[1].x).toBeGreaterThan(layout.noteLayouts[0].x)
-  })
+  it.each([480, 600])(
+    'keeps the written dotted crotchet and the intervening onset in one system at tick %i',
+    (tick) => {
+      const container = document.createElement('div')
+      const layout = renderExerciseNotation(
+        container,
+        {
+          ...AUDIO_DEMO_EXERCISE,
+          bars: 1,
+          notationSystems: 1,
+          events: [
+            { voice: 'hihat', tick: 0, duration: 720 },
+            { voice: 'snare', tick, duration: 120 },
+          ],
+        },
+        1,
+        { guideKey: true },
+      )
+      expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+        '\uE1E7',
+      )
+      expect(layout.noteLayouts).toHaveLength(2)
+      expect(layout.noteLayouts[1].x).toBeGreaterThan(layout.noteLayouts[0].x)
+    },
+  )
 
   it('preserves the written dotted hand note when the other hand enters', () => {
     const container = document.createElement('div')

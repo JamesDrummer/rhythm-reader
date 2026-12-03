@@ -324,6 +324,28 @@ export function laneTimeline(
   )
   return timeline.map((entry) => {
     const { ticks, glyph } = writtenValue(entry.duration, entry.tuplet)
+    // Within a single stem-up system the next hand can enter before a
+    // dotted note ends. Keep its head and dot, while spacing the next onset
+    // by the shorter interval. Simultaneous chords retain their shortest value.
+    if (
+      guideKey &&
+      exercise.notationSystems === 1 &&
+      entry.shortenedBy &&
+      (glyph || entry.duration % (PPQ / 8) === 0 || entry.shortenedBy.tuplet) &&
+      entry.writtenEvent
+    ) {
+      const authored = writtenValue(
+        entry.writtenEvent.duration,
+        entry.writtenEvent.tuplet,
+      ).glyph
+      if (authored?.endsWith('d'))
+        return {
+          ...entry,
+          writtenDuration: authored,
+          printDot: true,
+          spacingTicks: entry.duration,
+        }
+    }
     if (!glyph) {
       const tick = barStart + entry.tick
       if (entry.events.length)
@@ -337,27 +359,10 @@ export function laneTimeline(
         ordered.find((event) => event.tick > tick) ?? ordered.at(-1),
       )
     }
-    // Within a single stem-up system the next hand can enter before a
-    // dotted note ends. Keep its head and dot, while spacing the next onset
-    // by the shorter interval. Simultaneous chords retain their shortest value.
-    if (
-      guideKey &&
-      exercise.notationSystems === 1 &&
-      entry.shortenedBy &&
-      entry.writtenEvent
-    ) {
-      const authored = writtenValue(
-        entry.writtenEvent.duration,
-        entry.writtenEvent.tuplet,
-      ).glyph
-      if (authored?.endsWith('d'))
-        return {
-          ...entry,
-          writtenDuration: authored,
-          spacingTicks: entry.duration,
-        }
-    }
-    return { ...entry, writtenDuration: glyph }
+    const printDot =
+      glyph.endsWith('d') &&
+      (guideKey || entry.events.length === 0 || Boolean(entry.shortenedBy))
+    return { ...entry, writtenDuration: glyph, printDot }
   })
 }
 

@@ -68,10 +68,9 @@ function beamGroups(timeSignature: TimeSignature): Fraction[] {
 }
 
 function createStaveNote(
-  entry: TimelineEntry & { writtenDuration: string },
+  entry: TimelineEntry & { writtenDuration: string; printDot: boolean },
   restLine: number,
   stemDirection: number,
-  guideKey: boolean,
 ): StaveNote {
   const duration = entry.writtenDuration
   const isRest = entry.events.length === 0
@@ -87,10 +86,7 @@ function createStaveNote(
     stemDirection,
   }).setStyle(ENGRAVING_STYLE)
 
-  // Interlocking straight-grid events can produce a dotted rest or a
-  // shortened sounding note even when every source value is undotted.
-  if ((guideKey || isRest || entry.shortenedBy) && duration.endsWith('d'))
-    Dot.buildAndAttach([note], { all: true })
+  if (entry.printDot) Dot.buildAndAttach([note], { all: true })
   if (isRest) note.setKeyLine(0, restLine)
   return note
 }
@@ -144,7 +140,7 @@ function renderBar(
     const timeline = laneTimeline(exercise, lane, barIndex, guideKey)
     const rendered: RenderedEntry[] = timeline.map((entry) => ({
       entry,
-      note: createStaveNote(entry, lane.restLine, stemDirection, guideKey),
+      note: createStaveNote(entry, lane.restLine, stemDirection),
     }))
     for (const { entry, note } of rendered) {
       entry.events.forEach((event, keyIndex) => {

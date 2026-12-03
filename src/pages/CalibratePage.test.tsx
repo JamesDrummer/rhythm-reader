@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import { CALIBRATION } from '@/config'
 import { loadDeviceLatencyOffset } from '@/input'
 import { CalibratePage } from './CalibratePage'
 
@@ -39,8 +40,8 @@ it('retains the measured output lag across keyboard and pad calibration taps', a
   fireEvent.click(screen.getByRole('button', { name: 'Start calibration' }))
   const pad = await screen.findByRole('button', { name: 'Play Snare' })
   const now = vi.spyOn(performance, 'now')
-  for (let beat = 0; beat < 16; beat++) {
-    const clickMs = 1000 + (beat * 60000) / 90
+  for (let beat = 0; beat < CALIBRATION.tapCount; beat++) {
+    const clickMs = 1000 + (beat * 60000) / CALIBRATION.tempo
     audio.currentTime = (clickMs + 80) / 1000
     now.mockReturnValue(clickMs)
     audio.getOutputTimestamp.mockReturnValue(
