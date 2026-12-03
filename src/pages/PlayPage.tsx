@@ -418,7 +418,7 @@ function PlayableExercise({
     setEligibleVoices(eligible)
     setCountInBeat(nextPhase === 'countIn' ? attempt.countInBeat(nowMs) : null)
     if (phaseRef.current !== nextPhase) setGamePhase(nextPhase)
-    if (selectedMode === 'playAlong' && eligible.length) {
+    if (selectedMode === 'playAlong') {
       syncLiveFeedback(
         scoreExercise(exercise, timingWindow, hitsRef.current),
         attempt.elapsedHitTime(nowMs),
