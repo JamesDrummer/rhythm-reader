@@ -10,6 +10,7 @@ import { TouchPads } from '@/components/TouchPads'
 import { Button } from '@/components/ui/button'
 import { CALIBRATION } from '@/config'
 import {
+  createOutputClock,
   KeyboardInput,
   keyCodeLabel,
   LATENCY_CHANGE_EVENT,
@@ -155,8 +156,10 @@ export function CalibratePage() {
       if (!engine.player.isUnlocked) await engine.player.unlock()
       await engine.player.preload()
 
-      const keyboard = new KeyboardInput(engine.context)
-      const touch = new TouchPadInput(engine.context)
+      const { context } = engine
+      const audioTimeMs = createOutputClock(() => context)
+      const keyboard = new KeyboardInput(audioTimeMs)
+      const touch = new TouchPadInput(audioTimeMs)
       keyboardRef.current = keyboard
       touchRef.current = touch
       setTouchSource(touch)
