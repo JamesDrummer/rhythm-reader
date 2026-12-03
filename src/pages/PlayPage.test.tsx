@@ -450,6 +450,32 @@ describe('Play Along page lifecycle', () => {
     },
   )
 
+  it('settles after the one transport end notification while display frames are paused', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/play/quarter-notes']}>
+        <Routes>
+          <Route path="play/:exerciseId" element={<PlayPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Start' }))
+    await screen.findByText('Get ready. Input starts after four.')
+    act(() => {
+      audio.advanceTo(8.05)
+      transport.finish()
+    })
+    expect(screen.queryByText('Where your hits landed')).toBeNull()
+    audio.advanceTo(8.1)
+    await screen.findByText('Where your hits landed')
+    const snapshot = await new LocalStorageProgressStore(localStorage).load(
+      { learnerId: 'local-device' },
+      BUILT_IN_LEVELS,
+    )
+    expect(snapshot.exercises['quarter-notes'].attempts).toBe(1)
+  })
+
   it('completes Play Along into the full results screen', async () => {
     const user = userEvent.setup()
     render(

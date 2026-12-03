@@ -141,19 +141,19 @@ function renderBar(
       })
     }
 
-    const tupletEntries = new Map<string, RenderedEntry[]>()
+    const tupletEntries = new Map<
+      NonNullable<TimelineEntry['tuplet']>,
+      RenderedEntry[]
+    >()
     for (const renderedEntry of rendered) {
       const tuplet = renderedEntry.entry.tuplet
       if (!tuplet) continue
-      const key = `${tuplet.start}:${tuplet.step}:${tuplet.num}:${tuplet.den}`
-      const group = tupletEntries.get(key) ?? []
+      const group = tupletEntries.get(tuplet) ?? []
       group.push(renderedEntry)
-      tupletEntries.set(key, group)
+      tupletEntries.set(tuplet, group)
     }
 
-    for (const group of tupletEntries.values()) {
-      const spec = group[0].entry.tuplet
-      if (!spec) continue
+    for (const [spec, group] of tupletEntries) {
       allTuplets.push(
         new Tuplet(
           group.map(({ note }) => note),

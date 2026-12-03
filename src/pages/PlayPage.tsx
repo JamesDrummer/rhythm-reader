@@ -9,7 +9,7 @@ import {
 } from '@/audio'
 import { TouchPads } from '@/components/TouchPads'
 import { Button } from '@/components/ui/button'
-import { TIMING_WINDOWS_MS } from '@/config'
+import { AUDIO_SCHEDULER, TIMING_WINDOWS_MS } from '@/config'
 import {
   findCatalogueExercise,
   useCatalogue,
@@ -198,6 +198,7 @@ function PlayableExercise({
   const [hitCount, setHitCount] = useState(0)
   const [score, setScore] = useState<ScoreRecord | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [transportEnded, setTransportEnded] = useState(false)
   const [waitingForInput, setWaitingForInput] = useState(true)
   const [inputsEnabled, setInputsEnabled] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ExerciseMode>(
@@ -464,12 +465,23 @@ function PlayableExercise({
         frameId = window.requestAnimationFrame(update)
     }
     frameId = window.requestAnimationFrame(update)
-    return () => window.cancelAnimationFrame(frameId)
-  }, [advanceAttempt, phase])
+    // The transport sends one end notification. The audible Good window can
+    // outlast it, including when a background tab has no more display frames.
+    const deadlineCheck = transportEnded
+      ? window.setInterval(advanceAttempt, AUDIO_SCHEDULER.intervalMs)
+      : undefined
+    window.addEventListener('pagehide', advanceAttempt)
+    return () => {
+      window.cancelAnimationFrame(frameId)
+      window.clearInterval(deadlineCheck)
+      window.removeEventListener('pagehide', advanceAttempt)
+    }
+  }, [advanceAttempt, phase, transportEnded])
 
   const startTransport = async (mode: Exclude<TransportMode, 'layered'>) => {
     const runId = runIdRef.current + 1
     runIdRef.current = runId
+    setTransportEnded(false)
     attemptTimingRef.current = null
     setInputsActive(false)
     engineRef.current?.transport.stop()
@@ -503,6 +515,7 @@ function PlayableExercise({
           }
 
           advanceAttempt()
+          if (attemptTimingRef.current) setTransportEnded(true)
         },
         onError: (error) => {
           if (runIdRef.current !== runId) return
