@@ -128,6 +128,14 @@ describe('built-in library JSON format', () => {
     ).toThrow('levels[0].guide[0].key[0].events[0]')
   })
 
+  it('rejects a guide duration that cannot be engraved at its library path', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events[0].duration = 121
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      /levels\[0\].guide\[0\].key\[0\].*Unsupported notation duration: 121 ticks/,
+    )
+  })
+
   it('reports out-of-range guide key note labels at their library path', () => {
     const invalidGuideLevel: Level = {
       ...mixedLevel,

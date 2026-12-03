@@ -1,3 +1,4 @@
+import { assertEngravableGuide } from '@/notation/engravingPlan'
 import {
   assertValidExercise,
   ticksPerBar,
@@ -116,9 +117,8 @@ function parseGuideNotation(
     ),
     ...(notationSystems ? { notationSystems } : {}),
   }
-  const issues = validateExercise(
-    guideNotationExercise(notation, path, 'Guide notation'),
-  )
+  const exercise = guideNotationExercise(notation, path, 'Guide notation')
+  const issues = validateExercise(exercise)
   if (issues.length > 0) {
     throw new Error(
       issues
@@ -126,6 +126,14 @@ function parseGuideNotation(
           ({ message, path: issuePath }) => `${path}.${issuePath}: ${message}`,
         )
         .join('\n'),
+    )
+  }
+  try {
+    assertEngravableGuide(exercise)
+  } catch (error) {
+    fail(
+      path + '.events',
+      error instanceof Error ? error.message : 'cannot engrave guide key',
     )
   }
   return notation
