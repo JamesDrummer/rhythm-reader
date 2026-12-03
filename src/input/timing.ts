@@ -20,7 +20,10 @@ export function performanceTimeToAudioTimeMs(
     Number.isFinite(outputPerformanceTime) &&
     outputPerformanceTime > 0
   ) {
-    return contextTime * 1_000 + (performanceTimeMs - outputPerformanceTime)
+    const projected =
+      contextTime * 1_000 + (performanceTimeMs - outputPerformanceTime)
+    // A stale output timestamp after an interruption cannot advance past the render clock.
+    return Math.min(projected, timeline.currentTime * 1_000)
   }
 
   return timeline.currentTime * 1_000

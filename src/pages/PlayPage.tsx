@@ -358,7 +358,7 @@ function PlayableExercise({
     inputHandlerRef.current = (rawHit) => {
       if (!attemptTimingRef.current?.acceptsInput(rawHit.timeMs)) return
       const engine = engineRef.current
-      if (!engine) return
+      if (engine?.context.state !== 'running') return
 
       try {
         engine.player.playNow(rawHit.voice)
@@ -439,7 +439,7 @@ function PlayableExercise({
 
   const advanceAttempt = useCallback(() => {
     const attempt = attemptTimingRef.current
-    if (!attempt) return
+    if (!attempt || engineRef.current?.context.state !== 'running') return
     const nowMs = performanceTimeToAudioTimeMs(inputSources.timeline)
     const nextPhase = attempt.phaseAt(nowMs)
     if (nextPhase === 'results') {

@@ -39,6 +39,9 @@ const audio = vi.hoisted(() => {
       context.getOutputTimestamp.mockReset()
       close.mockClear()
     },
+    suspend() {
+      state = 'suspended'
+    },
     unlock() {
       state = 'running'
     },
@@ -386,6 +389,47 @@ describe('Play Along page lifecycle', () => {
       })
     },
   )
+
+  it('waits for the audio clock when playback is interrupted', async () => {
+    let frame: FrameRequestCallback | undefined
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frame = callback
+      return 1
+    })
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/play/quarter-notes']}>
+        <Routes>
+          <Route path="play/:exerciseId" element={<PlayPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Start' }))
+    await screen.findByText('Get ready. Input starts after four.')
+    act(() => {
+      audio.advanceTo(5)
+      audio.context.getOutputTimestamp.mockReturnValue({
+        contextTime: 5,
+        performanceTime: 1000,
+      })
+      audio.suspend()
+      vi.spyOn(performance, 'now').mockReturnValue(16000)
+      frame!(0)
+    })
+    expect(screen.queryByText('Where your hits landed')).toBeNull()
+    act(() => {
+      audio.unlock()
+      audio.advanceTo(9)
+      audio.context.getOutputTimestamp.mockReturnValue({
+        contextTime: 9,
+        performanceTime: 16000,
+      })
+      frame!(0)
+    })
+    expect(
+      await screen.findByText('Where your hits landed'),
+    ).toBeInTheDocument()
+  })
 
   it('completes Play Along into the full results screen', async () => {
     const user = userEvent.setup()
