@@ -17,7 +17,7 @@ export function createOutputClock(
   let earliestFreshSample = -Infinity
   let lastSampleTime: number | undefined
 
-  function read(forHit: boolean) {
+  function read(purpose: 'hit' | 'position') {
     const context = getContext()
     if (!context) return 0
     const wallMs = performance.now()
@@ -73,10 +73,10 @@ export function createOutputClock(
     // Reads between audio updates can interpolate hits. Only native progress
     // can permanently advance the clock used to settle an attempt.
     if (nativeProgress) confirmedMs = Math.max(confirmedMs, audibleMs)
-    if (!forHit) return confirmedMs
+    if (purpose === 'position') return confirmedMs
     lastHitMs = Math.max(lastHitMs, confirmedMs, audibleMs)
     return lastHitMs
   }
 
-  return { hitTimeMs: () => read(true), positionMs: () => read(false) }
+  return { hitTimeMs: () => read('hit'), positionMs: () => read('position') }
 }

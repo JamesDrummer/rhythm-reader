@@ -16,6 +16,12 @@ const ANNOTATION_FONT = {
   fontSize: 12,
   fontWeight: 600,
 } as const
+const ANNOTATION_TEXT = {
+  ...ANNOTATION_FONT,
+  dominantBaseline: 'hanging',
+  fill: 'currentColor',
+  textAnchor: 'middle',
+} as const
 const ANNOTATION_CROP_MARGIN = 8
 const COUNT_STAFF_MARGIN = 8
 const EMPTY_NOTE_LABELS: readonly NotationNoteLabel[] = []
@@ -237,11 +243,8 @@ export function Notation({
           {labels.map(({ eventIndex, text, x, y }, labelIndex) => (
             <text
               data-note-label-index={eventIndex}
-              dominantBaseline="hanging"
-              fill="currentColor"
-              {...ANNOTATION_FONT}
+              {...ANNOTATION_TEXT}
               key={`${eventIndex}-${labelIndex}`}
-              textAnchor="middle"
               x={x}
               y={y}
             >
@@ -251,11 +254,8 @@ export function Notation({
           {countLabels.map(({ text, tick, x, y }, countIndex) => (
             <text
               data-count-tick={tick}
-              dominantBaseline="hanging"
-              fill="currentColor"
-              {...ANNOTATION_FONT}
+              {...ANNOTATION_TEXT}
               key={`${tick}-${countIndex}`}
-              textAnchor="middle"
               x={x}
               y={y}
             >

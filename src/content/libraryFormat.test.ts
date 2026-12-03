@@ -128,11 +128,11 @@ describe('built-in library JSON format', () => {
     ).toThrow('levels[0].guide[0].key[0].events[0]')
   })
 
-  it('identifies a guide key with no events before saving the import', () => {
+  it('round-trips a count-only guide key', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events = []
-    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
-      'levels[0].guide[0].key[0].events: A notation key needs at least one event',
+    expect(parseLibraryJson(serialiseLibrary([level]))[0].guide).toEqual(
+      level.guide,
     )
   })
 

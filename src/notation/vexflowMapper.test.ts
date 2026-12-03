@@ -54,6 +54,12 @@ function expectThemeAwareEngraving(container: HTMLDivElement) {
 }
 
 describe('renderExerciseNotation', () => {
+  it('engraves a silent guide bar with positions for its counts', () => {
+    const layout = render({ ...AUDIO_DEMO_EXERCISE, bars: 1, events: [] })
+    expect(layout.noteLayouts).toEqual([])
+    expect(layout.barBoundaries[1]).toBeGreaterThan(layout.barBoundaries[0])
+  })
+
   it('snapshots renderer-agnostic layout for every exercise event', () => {
     const layout = render(AUDIO_DEMO_EXERCISE)
 

@@ -15,14 +15,14 @@ export function createAttemptTiming(
   const countInStartMs = transport.countInStartTime * 1000
   const beatMs =
     tickToSeconds(ticksPerBeat(exercise.timeSignature), exercise.tempo) * 1000
-  const firstInputMs = startMs - goodMs + latencyOffsetMs
-  const finalExpectedMs = Math.max(
-    ...deriveExpectedNotes(exercise).map((note) => note.expectedTimeMs),
+  const noteTimes = deriveExpectedNotes(exercise).map(
+    (note) => countInStartMs + note.expectedTimeMs,
   )
-  const lastInputMs = Math.max(
-    endMs,
-    countInStartMs + finalExpectedMs + goodMs + latencyOffsetMs,
-  )
+  const firstInputMs =
+    Math.min(startMs, Math.min(...noteTimes) - goodMs) + latencyOffsetMs
+  const lastInputMs =
+    Math.max(endMs, Math.max(...noteTimes) + goodMs) + latencyOffsetMs
+  const resultsMs = Math.max(endMs, lastInputMs)
 
   return {
     elapsedHitTime(timeMs: number) {
@@ -35,7 +35,7 @@ export function createAttemptTiming(
       )
     },
     phaseAt(timeMs: number) {
-      if (afterTimingEdge(timeMs, lastInputMs)) return 'results'
+      if (afterTimingEdge(timeMs, resultsMs)) return 'results'
       if (timeMs >= endMs) return 'grace'
       if (timeMs >= startMs) return 'playing'
       return 'countIn'

@@ -85,17 +85,15 @@ export function createLanes(exercise: Exercise): Lane[] {
   const lanes: Lane[] = []
   const presentVoices = new Set(exercise.events.map((event) => event.voice))
 
-  if (exercise.notationSystems === 1) {
-    return presentVoices.size === 0
-      ? []
-      : [
-          {
-            voices: [...presentVoices],
-            stemDirection: 'up',
-            restLine: 3,
-            mergeToShortestDuration: true,
-          },
-        ]
+  if (!presentVoices.size || exercise.notationSystems === 1) {
+    return [
+      {
+        voices: [...presentVoices],
+        stemDirection: 'up',
+        restLine: 3,
+        mergeToShortestDuration: true,
+      },
+    ]
   }
 
   if (presentVoices.has('hihat') || presentVoices.has('snare')) {
@@ -302,9 +300,6 @@ export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
 }
 
 export function assertEngravableGuide(exercise: Exercise): void {
-  if (!exercise.events.length) {
-    throw new RangeError('A notation key needs at least one event')
-  }
   const renderedEvents = new Set<NoteEvent>()
   for (const lane of createLanes(exercise)) {
     const previousByVoice = new Map<

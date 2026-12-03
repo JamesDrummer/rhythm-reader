@@ -204,8 +204,10 @@ describe('LevelDetailPage', () => {
     )
     Object.defineProperty(SVGElement.prototype, 'getBBox', {
       configurable: true,
-      value() {
-        return new DOMRect(98.7, 64.7, 12.2, 15.3)
+      value(this: SVGElement) {
+        return this.matches('.vf-tuplet text')
+          ? new DOMRect(98.7, 64.7, 12.2, 15.3)
+          : new DOMRect(110, 85, 2, 2)
       },
     })
     try {
