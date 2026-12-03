@@ -149,6 +149,37 @@ describe('LevelDetailPage', () => {
     ).toHaveTextContent('1')
   })
 
+  it('places an instrument label below the stem of a two-system kick', async () => {
+    const level = {
+      ...BUILT_IN_LEVELS[1],
+      guide: [
+        {
+          text: 'Read the kick.',
+          key: [
+            {
+              label: 'Kick',
+              bars: 1 as const,
+              events: [{ voice: 'kick' as const, tick: 0, duration: 480 }],
+              noteLabels: [{ eventIndex: 0, text: 'Bass drum' }],
+            },
+          ],
+        },
+      ],
+    }
+    renderPage(level.id, undefined, {
+      loadLevels: () => Promise.resolve([BUILT_IN_LEVELS[0], level]),
+    })
+    const tile = await screen.findByRole('img', { name: 'Kick notation' })
+    const stem = tile.querySelector('.vf-stem path')!
+    const stemYs = [
+      ...stem.getAttribute('d')!.matchAll(/[ML]\s*[-.\d]+[ ,]+([-.\d]+)/g),
+    ].map((match) => Number(match[1]))
+    expect(stemYs.length).toBeGreaterThan(1)
+    expect(
+      Number(within(tile).getByText('Bass drum').getAttribute('y')),
+    ).toBeGreaterThan(Math.max(...stemYs))
+  })
+
   it('places the triplet count above the engraved numeral in the locked guide', async () => {
     // jsdom has no SVG text metrics. Supply the numeral bounds measured in Chrome.
     const original = Object.getOwnPropertyDescriptor(

@@ -310,9 +310,9 @@ export function renderExerciseNotation(
     const startTick = index * barTicks
     const endTick = (index + 1) * barTicks
     const staffTop = stave.getTopLineTopY()
-    const barNoteTops = noteContentBoxes
-      .filter(({ tick }) => tick >= startTick && tick < endTick)
-      .map(({ box }) => box.y)
+    const barNotes = noteContentBoxes.filter(
+      ({ tick }) => tick >= startTick && tick < endTick,
+    )
 
     return {
       startTick,
@@ -323,11 +323,12 @@ export function renderExerciseNotation(
       staffBottom: stave.getBottomLineBottomY(),
       contentTop: Math.min(
         staffTop,
-        ...barNoteTops,
+        ...barNotes.map(({ box }) => box.y),
         ...ornamentsByBar[index].map((box) => box.y),
       ),
       contentBottom: Math.max(
         stave.getBottomLineBottomY(),
+        ...barNotes.map(({ box }) => box.y + box.height),
         ...ornamentsByBar[index].map((box) => box.y + box.height),
       ),
     }
@@ -339,7 +340,6 @@ export function renderExerciseNotation(
     )
     const contentBottom = Math.max(
       ...barLayouts.map(({ contentBottom }) => contentBottom),
-      ...noteContentBoxes.map(({ box }) => box.y + box.height),
     )
     viewBox = {
       x: 0,
