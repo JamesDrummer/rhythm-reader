@@ -70,6 +70,7 @@ function createStaveNote(
   entry: TimelineEntry & { writtenDuration: string },
   restLine: number,
   stemDirection: number,
+  guideKey: boolean,
 ): StaveNote {
   const duration = entry.writtenDuration
   const isRest = entry.events.length === 0
@@ -84,7 +85,7 @@ function createStaveNote(
 
   // Interlocking straight-grid events can produce a dotted rest or a
   // shortened sounding note even when every source value is undotted.
-  if ((isRest || entry.durationSource) && duration.endsWith('d'))
+  if ((guideKey || isRest || entry.durationSource) && duration.endsWith('d'))
     Dot.buildAndAttach([note], { all: true })
   if (isRest) note.setKeyLine(0, restLine)
   return note
@@ -127,6 +128,7 @@ function renderBar(
   lanes: readonly Lane[],
   barIndex: number,
   stave: Stave,
+  guideKey: boolean,
 ) {
   const references: EventNoteReference[] = []
   const voices: VexVoice[] = []
@@ -138,7 +140,7 @@ function renderBar(
     const timeline = laneTimeline(exercise, lane, barIndex)
     const rendered: RenderedEntry[] = timeline.map((entry) => ({
       entry,
-      note: createStaveNote(entry, lane.restLine, stemDirection),
+      note: createStaveNote(entry, lane.restLine, stemDirection, guideKey),
     }))
     for (const { entry, note } of rendered) {
       entry.events.forEach((event, keyIndex) => {
@@ -222,9 +224,10 @@ export function renderExerciseNotation(
   exercise: Exercise,
   barsPerLine = exercise.bars,
   {
-    cropToContent = false,
-    showClef = true,
-    showTimeSignature = true,
+    guideKey = false,
+    cropToContent = guideKey,
+    showClef = !guideKey,
+    showTimeSignature = !guideKey,
   }: NotationRenderOptions = {},
 ): NotationLayout {
   container.replaceChildren()
@@ -278,7 +281,7 @@ export function renderExerciseNotation(
     }
     stave.setContext(context).draw()
     staves.push(stave)
-    const rendered = renderBar(context, exercise, lanes, bar, stave)
+    const rendered = renderBar(context, exercise, lanes, bar, stave, guideKey)
     references.push(...rendered.references)
     ornamentsByBar.push(rendered.ornamentBoxes)
   }

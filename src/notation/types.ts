@@ -64,6 +64,7 @@ export interface NotationCount {
 }
 
 export interface NotationRenderOptions {
+  guideKey?: boolean
   cropToContent?: boolean
   showClef?: boolean
   showTimeSignature?: boolean

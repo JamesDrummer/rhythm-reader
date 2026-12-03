@@ -190,6 +190,23 @@ describe('renderExerciseNotation', () => {
     )
   })
 
+  it('shows the written value in a guide imported with a dotted crotchet', () => {
+    const container = document.createElement('div')
+    renderExerciseNotation(
+      container,
+      {
+        ...AUDIO_DEMO_EXERCISE,
+        bars: 1,
+        events: [{ voice: 'snare', tick: 0, duration: 720 }],
+      },
+      1,
+      { guideKey: true },
+    )
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+      '\uE1E7',
+    )
+  })
+
   it('dots the quaver created by interlocking straight-grid hands', () => {
     const { container } = renderAttached({
       ...AUDIO_DEMO_EXERCISE,

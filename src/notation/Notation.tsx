@@ -163,9 +163,10 @@ export function Notation({
   overlayRef,
   noteLabels = EMPTY_NOTE_LABELS,
   counts = EMPTY_COUNTS,
-  cropToContent = false,
-  showClef = true,
-  showTimeSignature = true,
+  guideKey = false,
+  cropToContent = guideKey,
+  showClef = !guideKey,
+  showTimeSignature = !guideKey,
   className,
   label = `${exercise.title} drum notation`,
 }: NotationProps) {
@@ -184,7 +185,7 @@ export function Notation({
         output,
         exercise,
         narrow ? 1 : exercise.bars,
-        { cropToContent, showClef, showTimeSignature },
+        { guideKey, cropToContent, showClef, showTimeSignature },
       )
       const labelled = labelledLayout(
         exercise,
@@ -211,7 +212,15 @@ export function Notation({
       observer?.disconnect()
       fonts?.removeEventListener('loadingdone', render)
     }
-  }, [counts, cropToContent, exercise, noteLabels, showClef, showTimeSignature])
+  }, [
+    counts,
+    cropToContent,
+    exercise,
+    guideKey,
+    noteLabels,
+    showClef,
+    showTimeSignature,
+  ])
 
   const { labels = [], countLabels = [], viewBox } = layout ?? {}
 

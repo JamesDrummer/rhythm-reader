@@ -173,7 +173,6 @@ function PlayableExercise({
   const overlayRef = useRef<OverlayHandle>(null)
   const hitsRef = useRef<CalibratedHit[]>([])
   const inputsListeningRef = useRef(false)
-  const latencyOffsetRef = useRef(0)
   const feedbackRef = useRef(new Map<string, NoteFeedback>())
   const hitCalloutIdRef = useRef(0)
   const runIdRef = useRef(0)
@@ -483,7 +482,6 @@ function PlayableExercise({
       hitsRef.current = []
       setHitCount(0)
       setScore(null)
-      latencyOffsetRef.current = loadDeviceLatencyOffset() ?? 0
     }
 
     try {
@@ -524,7 +522,7 @@ function PlayableExercise({
               exercise,
               timing,
               timingWindow.goodMs,
-              latencyOffsetRef.current,
+              loadDeviceLatencyOffset() ?? 0,
             )
           : null
       setWaitingForInput(true)

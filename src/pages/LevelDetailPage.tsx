@@ -167,7 +167,7 @@ export function LevelDetailPage() {
                       >
                         <Notation
                           className="border shadow-none"
-                          cropToContent
+                          guideKey
                           exercise={guideNotationExercise(
                             entry,
                             `${level.id}-guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
@@ -176,8 +176,6 @@ export function LevelDetailPage() {
                           label={`${entry.label} notation`}
                           counts={entry.counts}
                           noteLabels={entry.noteLabels}
-                          showClef={false}
-                          showTimeSignature={false}
                         />
                         <figcaption className="mt-2 text-center text-sm font-semibold text-bhda-text/70">
                           {entry.label}
