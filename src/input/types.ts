@@ -13,8 +13,3 @@ export interface InputSource {
   stop(): void
   subscribe(listener: InputListener): () => void
 }
-
-export interface AudioTimeline {
-  readonly currentTime: number
-  getOutputTimestamp?: () => AudioTimestamp
-}

@@ -4,8 +4,8 @@ import {
   saveKeyboardMapping,
   type KeyboardMapping,
 } from './storage'
-import { performanceTimeToAudioTimeMs, type AudioClock } from './timing'
-import type { AudioTimeline, InputListener, InputSource } from './types'
+import type { AudioClock } from './timing'
+import type { InputListener, InputSource } from './types'
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
@@ -22,14 +22,14 @@ export class KeyboardInput implements InputSource {
   private readonly listeners = new Set<InputListener>()
   private mapping: KeyboardMapping
   private readonly target: Window
-  private readonly timeline: AudioTimeline | AudioClock
+  private readonly audioTimeMs: AudioClock
 
   constructor(
-    timeline: AudioTimeline | AudioClock,
+    audioTimeMs: AudioClock,
     mapping = loadKeyboardMapping(),
     target: Window = window,
   ) {
-    this.timeline = timeline
+    this.audioTimeMs = audioTimeMs
     this.mapping = mapping
     this.target = target
   }
@@ -67,7 +67,7 @@ export class KeyboardInput implements InputSource {
     event.preventDefault()
     const hit = {
       voice,
-      timeMs: performanceTimeToAudioTimeMs(this.timeline, performance.now()),
+      timeMs: this.audioTimeMs(),
     }
     this.listeners.forEach((listener) => listener(hit))
   }

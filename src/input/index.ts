@@ -17,10 +17,5 @@ export {
   saveKeyboardMapping,
   type KeyboardMapping,
 } from './storage'
-export { createOutputClock, performanceTimeToAudioTimeMs } from './timing'
-export type {
-  AudioTimeline,
-  InputHit,
-  InputListener,
-  InputSource,
-} from './types'
+export { createOutputClock, type AudioClock } from './timing'
+export type { InputHit, InputListener, InputSource } from './types'

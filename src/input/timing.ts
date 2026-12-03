@@ -1,5 +1,3 @@
-import type { AudioTimeline } from './types'
-
 export type AudioClock = (performanceTimeMs?: number) => number
 
 function projectOutputMs(
@@ -17,20 +15,6 @@ function projectOutputMs(
   )
     return undefined
   return contextTime * 1000 + (performanceTimeMs - sampledAt)
-}
-
-/** Map an input timestamp using its shared attempt clock or a standalone audio timeline. */
-export function performanceTimeToAudioTimeMs(
-  source: AudioTimeline | AudioClock,
-  performanceTimeMs = performance.now(),
-): number {
-  if (typeof source === 'function') return source(performanceTimeMs)
-  const projected = projectOutputMs(
-    source.getOutputTimestamp?.(),
-    performanceTimeMs,
-  )
-  const renderMs = source.currentTime * 1000
-  return projected === undefined ? renderMs : Math.min(projected, renderMs)
 }
 
 /** Input and visuals retain the same measured output lag across device interruptions. */
