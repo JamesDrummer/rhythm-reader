@@ -167,6 +167,17 @@ describe('built-in library JSON format', () => {
     )
   })
 
+  it('identifies the overflowing tuplet in the original event order', () => {
+    const level = structuredClone(mixedLevel)
+    level.guide![0].key![0].events = [
+      { voice: 'snare', tick: 1760, duration: 160, tuplet: { num: 3, den: 2 } },
+      { voice: 'snare', tick: 1440, duration: 240, tuplet: { num: 3, den: 2 } },
+    ]
+    expect(() => parseLibraryJson(serialiseLibrary([level]))).toThrow(
+      'levels[0].guide[0].key[0].events[1]: A tuplet group extends beyond its bar',
+    )
+  })
+
   it('rejects a guide duration that cannot be engraved at its library path', () => {
     const level = structuredClone(mixedLevel)
     level.guide![0].key![0].events[0].duration = 121

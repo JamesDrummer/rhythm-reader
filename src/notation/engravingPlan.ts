@@ -122,6 +122,7 @@ export function createLanes(exercise: Exercise): Lane[] {
 function tupletSpecs(
   events: readonly NoteEvent[],
   barStart: number,
+  barTicks: number,
   mergeToShortestDuration: boolean,
 ): TupletSpec[] {
   const specs = new Map<string, TupletSpec>()
@@ -145,6 +146,8 @@ function tupletSpecs(
     const localTick = event.tick - barStart
     const span = event.duration * event.tuplet.num
     const start = Math.floor(localTick / span) * span
+    if (start + span > barTicks)
+      throw new EngravingError('A tuplet group extends beyond its bar', event)
     const spec = {
       start,
       step: event.duration,
@@ -204,7 +207,12 @@ function buildTimeline(
     localEvents.set(localTick, atTick)
   }
 
-  const tuplets = tupletSpecs(events, barStart, mergeToShortestDuration)
+  const tuplets = tupletSpecs(
+    events,
+    barStart,
+    barTicks,
+    mergeToShortestDuration,
+  )
   const tupletsAtTick = new Map(tuplets.map((tuplet) => [tuplet.start, tuplet]))
   const boundaries = groupingBoundaries(timeSignature)
   const entries: TimelineEntry[] = []
@@ -213,14 +221,6 @@ function buildTimeline(
   while (cursor < barTicks) {
     const tuplet = tupletsAtTick.get(cursor)
     if (tuplet) {
-      if (cursor + tuplet.step * tuplet.num > barTicks) {
-        throw new EngravingError(
-          'A tuplet group extends beyond its bar',
-          events.find(
-            (event) => event.tuplet && event.tick >= barStart + cursor,
-          ),
-        )
-      }
       for (let index = 0; index < tuplet.num; index += 1) {
         const tick = cursor + index * tuplet.step
         entries.push({
