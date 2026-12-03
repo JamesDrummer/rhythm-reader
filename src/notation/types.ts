@@ -21,6 +21,7 @@ export interface NotationLayout {
   /** Visible SVG region. Defaults to the full logical notation dimensions. */
   viewBox?: LayoutBox
   cropped?: boolean
+  restLayouts: { tick: number; x: number }[]
   noteLayouts: NoteLayout[]
   /** Exercise start, each internal barline, and exercise end. */
   barBoundaries: number[]

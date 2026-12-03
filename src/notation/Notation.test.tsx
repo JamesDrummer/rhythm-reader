@@ -29,6 +29,7 @@ function layout(x: number, staffBottom: number): NotationLayout {
     cropped: true,
     width: 540,
     height: 216,
+    restLayouts: [],
     noteLayouts: [
       {
         event,

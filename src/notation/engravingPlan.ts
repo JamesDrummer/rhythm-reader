@@ -84,18 +84,16 @@ function groupingBoundaries(timeSignature: TimeSignature): number[] {
 
 function writtenValue(duration: number, tuplet?: { num: number; den: number }) {
   const ticks = tuplet ? (duration * tuplet.num) / tuplet.den : duration
-  return {
-    ticks,
-    glyph: DURATION_SPECS.find((spec) => spec.ticks === ticks)?.vex,
-  }
+  const glyph = DURATION_SPECS.find((spec) => spec.ticks === ticks)?.vex
+  return { ticks, glyph, dotted: glyph?.endsWith('d') ?? false }
 }
 
 function dottedHandsNeedSeparateVoices(events: readonly NoteEvent[]): boolean {
   const hands = events.filter((event) => event.voice !== 'kick')
   return hands.some((note) => {
-    const dotted = writtenValue(note.duration, note.tuplet).glyph?.endsWith('d')
+    const dotted = writtenValue(note.duration, note.tuplet).dotted
     return (
-      Boolean(dotted) &&
+      dotted &&
       hands.some(
         (other) =>
           other.voice !== note.voice &&
@@ -323,7 +321,7 @@ export function laneTimeline(
     lane.mergeToShortestDuration,
   )
   return timeline.map((entry) => {
-    const { ticks, glyph } = writtenValue(entry.duration, entry.tuplet)
+    const { ticks, glyph, dotted } = writtenValue(entry.duration, entry.tuplet)
     // Within a single stem-up system the next hand can enter before a
     // dotted note ends. Keep its head and dot, while spacing the next onset
     // by the shorter interval. Simultaneous chords retain their shortest value.
@@ -337,11 +335,11 @@ export function laneTimeline(
       const authored = writtenValue(
         entry.writtenEvent.duration,
         entry.writtenEvent.tuplet,
-      ).glyph
-      if (authored?.endsWith('d'))
+      )
+      if (authored.dotted && authored.glyph)
         return {
           ...entry,
-          writtenDuration: authored,
+          writtenDuration: authored.glyph,
           printDot: true,
           spacingTicks: entry.duration,
         }
@@ -360,7 +358,7 @@ export function laneTimeline(
       )
     }
     const printDot =
-      glyph.endsWith('d') &&
+      dotted &&
       (guideKey || entry.events.length === 0 || Boolean(entry.shortenedBy))
     return { ...entry, writtenDuration: glyph, printDot }
   })

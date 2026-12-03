@@ -68,6 +68,7 @@ describe('Overlay theme colours', () => {
   const layout: NotationLayout = {
     width: 500,
     height: 216,
+    restLayouts: [],
     noteLayouts: [
       {
         event,

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { AUDIO_DEMO_EXERCISE } from '@/audio/demoExercise'
+import { StaveNote, VexFlow } from 'vexflow/bravura'
 import { PPQ, type Exercise } from '@/model'
 import { SIX_EIGHT_PROOF_EXERCISE } from './demoExercises'
 import type { NotationLayout } from './types'
@@ -211,25 +212,33 @@ describe('renderExerciseNotation', () => {
     'keeps the written dotted crotchet and the intervening onset in one system at tick %i',
     (tick) => {
       const container = document.createElement('div')
-      const layout = renderExerciseNotation(
-        container,
-        {
-          ...AUDIO_DEMO_EXERCISE,
-          bars: 1,
-          notationSystems: 1,
-          events: [
-            { voice: 'hihat', tick: 0, duration: 720 },
-            { voice: 'snare', tick, duration: 120 },
-          ],
-        },
-        1,
-        { guideKey: true },
-      )
-      expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
-        '\uE1E7',
-      )
-      expect(layout.noteLayouts).toHaveLength(2)
-      expect(layout.noteLayouts[1].x).toBeGreaterThan(layout.noteLayouts[0].x)
+      const draws = vi.spyOn(StaveNote.prototype, 'draw')
+      try {
+        const layout = renderExerciseNotation(
+          container,
+          {
+            ...AUDIO_DEMO_EXERCISE,
+            bars: 1,
+            notationSystems: 1,
+            events: [
+              { voice: 'hihat', tick: 0, duration: 720 },
+              { voice: 'snare', tick, duration: 120 },
+            ],
+          },
+          1,
+          { guideKey: true },
+        )
+        expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+          '\uE1E7',
+        )
+        expect(layout.noteLayouts).toHaveLength(2)
+        expect(layout.noteLayouts[1].x).toBeGreaterThan(layout.noteLayouts[0].x)
+        const firstNote = draws.mock.contexts[0] as StaveNote
+        const onset = firstNote.getTicks().value()
+        expect((onset * PPQ * 4) / VexFlow.RESOLUTION).toBe(tick)
+      } finally {
+        draws.mockRestore()
+      }
     },
   )
 

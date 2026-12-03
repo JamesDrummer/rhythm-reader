@@ -42,6 +42,17 @@ export function buildPositionAnchors(
     positionsByTick.set(event.tick, entry)
   })
 
+  // Use the engraved rest when no sounding note anchors the same onset.
+  for (const { tick, x } of layout.restLayouts) {
+    if (positionsByTick.has(tick)) continue
+    const bar = barForTick(tick)
+    positionsByTick.set(tick, {
+      positions: [x],
+      staffTop: bar?.staffTop,
+      staffBottom: bar?.staffBottom,
+    })
+  }
+
   layout.barLayouts.forEach((bar, index) => {
     positionsByTick.set(bar.startTick, {
       positions: positionsByTick.get(bar.startTick)?.positions ?? [bar.startX],

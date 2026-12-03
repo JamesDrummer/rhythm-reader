@@ -131,6 +131,7 @@ function renderBar(
   guideKey: boolean,
 ) {
   const references: EventNoteReference[] = []
+  const rests: RenderedEntry[] = []
   const voices: VexVoice[] = []
   const allBeams: Beam[] = []
   const allTuplets: Tuplet[] = []
@@ -143,6 +144,7 @@ function renderBar(
       note: createStaveNote(entry, lane.restLine, stemDirection),
     }))
     for (const { entry, note } of rendered) {
+      if (!entry.events.length) rests.push({ entry, note })
       entry.events.forEach((event, keyIndex) => {
         references.push({ event, keyIndex, note })
       })
@@ -212,7 +214,14 @@ function renderBar(
       'text, rect:not([opacity="0"])',
     ) ?? []),
   ].flatMap((element) => (element.getBBox ? [element.getBBox()] : []))
-  return { references, ornamentBoxes }
+  const restLayouts = rests.map(({ entry, note }) => {
+    const box = noteHeadBox(note, 0)
+    return {
+      tick: barIndex * ticksPerBar(exercise.timeSignature) + entry.tick,
+      x: box.x + box.width / 2,
+    }
+  })
+  return { references, ornamentBoxes, restLayouts }
 }
 
 /**
@@ -261,6 +270,7 @@ export function renderExerciseNotation(
   const lanes = createLanes(exercise, guideKey)
   const references: EventNoteReference[] = []
   const staves: Stave[] = []
+  const restLayouts: NotationLayout['restLayouts'] = []
   const ornamentsByBar: DOMRect[][] = []
 
   for (let bar = 0; bar < exercise.bars; bar += 1) {
@@ -283,6 +293,7 @@ export function renderExerciseNotation(
     staves.push(stave)
     const rendered = renderBar(context, exercise, lanes, bar, stave, guideKey)
     references.push(...rendered.references)
+    restLayouts.push(...rendered.restLayouts)
     ornamentsByBar.push(rendered.ornamentBoxes)
   }
 
@@ -368,6 +379,7 @@ export function renderExerciseNotation(
     viewBox,
     cropped: cropToContent,
     noteLayouts,
+    restLayouts,
     barBoundaries,
     barLayouts,
     staffBounds: {
