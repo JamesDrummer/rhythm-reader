@@ -190,6 +190,19 @@ describe('renderExerciseNotation', () => {
     )
   })
 
+  it('dots the quaver created by interlocking straight-grid hands', () => {
+    const { container } = renderAttached({
+      ...AUDIO_DEMO_EXERCISE,
+      bars: 1,
+      events: [
+        { voice: 'hihat', tick: 0, duration: 480 },
+        { voice: 'snare', tick: 360, duration: 120 },
+      ],
+    })
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain('')
+    container.remove()
+  })
+
   it('shows the augmentation dot on the rest before the last semiquaver of beat one', () => {
     const container = document.createElement('div')
     renderExerciseNotation(container, {

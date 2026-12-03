@@ -10,14 +10,14 @@ import { TouchPads } from '@/components/TouchPads'
 import { Button } from '@/components/ui/button'
 import { CALIBRATION } from '@/config'
 import {
-  createOutputClock,
-  KeyboardInput,
+  createInputSources,
+  type KeyboardInput,
   keyCodeLabel,
   LATENCY_CHANGE_EVENT,
   loadKeyboardMapping,
   medianSignedOffset,
   saveDeviceLatencyOffset,
-  TouchPadInput,
+  type TouchPadInput,
   type InputHit,
 } from '@/input'
 import type { Exercise } from '@/model'
@@ -157,9 +157,7 @@ export function CalibratePage() {
       await engine.player.preload()
 
       const { context } = engine
-      const { hitTimeMs } = createOutputClock(() => context)
-      const keyboard = new KeyboardInput(hitTimeMs)
-      const touch = new TouchPadInput(hitTimeMs)
+      const { keyboard, touch } = createInputSources(() => context)
       keyboardRef.current = keyboard
       touchRef.current = touch
       setTouchSource(touch)

@@ -18,12 +18,10 @@ import {
 import { createAttemptTiming } from '@/game/attemptTiming'
 import { calloutRatingForHit, visibleNoteFeedback } from '@/game/liveFeedback'
 import {
-  createOutputClock,
-  KeyboardInput,
+  createInputSources,
   keyCodeLabel,
   loadDeviceLatencyOffset,
   loadKeyboardMapping,
-  TouchPadInput,
   type InputHit,
 } from '@/input'
 import { VOICES, type ExerciseMode, type NoteEvent } from '@/model'
@@ -49,18 +47,8 @@ interface AudioEngine {
   transport: Transport
 }
 
-interface AudioEngineRef {
-  current: AudioEngine | null
-}
-
-function createInputSources(engineRef: AudioEngineRef) {
-  const clock = createOutputClock(() => engineRef.current?.context)
-
-  return {
-    positionMs: clock.positionMs,
-    keyboard: new KeyboardInput(clock.hitTimeMs),
-    touch: new TouchPadInput(clock.hitTimeMs),
-  }
+function createPlayInputs(engine: { current: AudioEngine | null }) {
+  return createInputSources(() => engine.current?.context)
 }
 
 type GamePhase =
@@ -225,7 +213,7 @@ function PlayableExercise({
 
   // The factory stores the ref for event-time getters; it does not read it now.
   // eslint-disable-next-line react-hooks/refs
-  const inputSources = useMemo(() => createInputSources(engineRef), [])
+  const inputSources = useMemo(() => createPlayInputs(engineRef), [])
   const notationClock = useMemo<NotationClock>(
     () => ({
       getElapsedTicks: () => {

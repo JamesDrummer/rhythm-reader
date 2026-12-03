@@ -1,3 +1,4 @@
+export { createInputSources } from './inputSources'
 export { KeyboardInput } from './KeyboardInput'
 export { TouchPadInput } from './TouchPadInput'
 export { median, medianSignedOffset } from './calibration'

@@ -175,8 +175,11 @@ vi.mock('@/input', async (importOriginal) => {
 
   return {
     ...actual,
-    KeyboardInput: FakeKeyboardInput,
-    TouchPadInput: FakeTouchPadInput,
+    createInputSources: (getContext: () => AudioContext | undefined) => ({
+      positionMs: actual.createOutputClock(getContext).positionMs,
+      keyboard: new FakeKeyboardInput(),
+      touch: new FakeTouchPadInput(),
+    }),
   }
 })
 
