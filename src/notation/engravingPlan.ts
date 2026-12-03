@@ -32,6 +32,7 @@ export interface TimelineEntry {
   tick: number
   duration: number
   events: NoteEvent[]
+  writtenEvent?: NoteEvent
   durationSource?: NoteEvent
   tuplet?: TupletSpec
 }
@@ -122,27 +123,11 @@ export function createLanes(exercise: Exercise): Lane[] {
 }
 
 function tupletSpecs(
-  events: readonly NoteEvent[],
+  sourceEvents: Iterable<NoteEvent>,
   barStart: number,
   barTicks: number,
-  mergeToShortestDuration: boolean,
 ): TupletSpec[] {
   const specs = new Map<string, TupletSpec>()
-  const shortestEventsByTick = new Map<number, NoteEvent>()
-
-  if (mergeToShortestDuration) {
-    for (const event of events) {
-      const shortest = shortestEventsByTick.get(event.tick)
-      if (!shortest || event.duration < shortest.duration) {
-        shortestEventsByTick.set(event.tick, event)
-      }
-    }
-  }
-
-  const sourceEvents = mergeToShortestDuration
-    ? [...shortestEventsByTick.values()]
-    : events
-
   for (const event of sourceEvents) {
     if (!event.tuplet) continue
     const localTick = event.tick - barStart
@@ -202,19 +187,26 @@ function buildTimeline(
   timeSignature: TimeSignature,
   mergeToShortestDuration = false,
 ): TimelineEntry[] {
-  const localEvents = new Map<number, NoteEvent[]>()
+  const localEvents = new Map<
+    number,
+    { events: NoteEvent[]; written: NoteEvent }
+  >()
   for (const event of events) {
-    const localTick = event.tick - barStart
-    const atTick = localEvents.get(localTick) ?? []
-    atTick.push(event)
-    localEvents.set(localTick, atTick)
+    const tick = event.tick - barStart
+    const chord = localEvents.get(tick)
+    if (!chord) {
+      localEvents.set(tick, { events: [event], written: event })
+    } else {
+      chord.events.push(event)
+      if (mergeToShortestDuration && event.duration < chord.written.duration)
+        chord.written = event
+    }
   }
 
   const tuplets = tupletSpecs(
-    events,
+    Array.from(localEvents.values(), (chord) => chord.written),
     barStart,
     barTicks,
-    mergeToShortestDuration,
   )
   const tupletsAtTick = new Map(tuplets.map((tuplet) => [tuplet.start, tuplet]))
   const boundaries = groupingBoundaries(timeSignature)
@@ -229,7 +221,8 @@ function buildTimeline(
         entries.push({
           tick,
           duration: tuplet.step,
-          events: localEvents.get(tick) ?? [],
+          events: localEvents.get(tick)?.events ?? [],
+          writtenEvent: localEvents.get(tick)?.written,
           tuplet,
         })
       }
@@ -245,22 +238,21 @@ function buildTimeline(
       nextEvent ?? barTicks,
       nextTuplet?.start ?? barTicks,
     )
-    const eventsAtTick = localEvents.get(cursor)
-    if (eventsAtTick?.length) {
-      const writtenDuration = mergeToShortestDuration
-        ? Math.min(...eventsAtTick.map((event) => event.duration))
-        : eventsAtTick[0].duration
+    const chord = localEvents.get(cursor)
+    if (chord) {
+      const writtenDuration = chord.written.duration
       const duration = mergeToShortestDuration
         ? Math.min(writtenDuration, nextPosition - cursor)
         : writtenDuration
       const durationSource =
         duration < writtenDuration
-          ? (localEvents.get(nextPosition)?.[0] ?? nextTuplet?.source)
+          ? (localEvents.get(nextPosition)?.written ?? nextTuplet?.source)
           : undefined
       entries.push({
         tick: cursor,
         duration,
-        events: eventsAtTick,
+        events: chord.events,
+        writtenEvent: chord.written,
         durationSource,
       })
       cursor += duration
@@ -301,10 +293,7 @@ export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
       if (entry.events.length)
         throw new EngravingError(
           `Unsupported notation duration: ${ticks} ticks`,
-          entry.durationSource ??
-            entry.events.reduce((shortest, event) =>
-              event.duration < shortest.duration ? event : shortest,
-            ),
+          entry.durationSource ?? entry.writtenEvent,
         )
       const ordered = laneEvents.toSorted((a, b) => a.tick - b.tick)
       throw new EngravingError(
@@ -327,8 +316,8 @@ export function assertEngravableGuide(exercise: Exercise): void {
       { event: NoteEvent; endTick: number }
     >()
     for (const entry of laneTimeline(exercise, lane, 0)) {
-      if (entry.events.length === 0) continue
-      const shortest = Math.min(...entry.events.map((event) => event.duration))
+      if (!entry.writtenEvent) continue
+      const writtenDuration = entry.writtenEvent.duration
       for (const event of entry.events) {
         const previous = previousByVoice.get(event.voice)
         if (previous && event.tick < previous.endTick) {
@@ -339,7 +328,7 @@ export function assertEngravableGuide(exercise: Exercise): void {
         }
         previousByVoice.set(event.voice, {
           event,
-          endTick: event.tick + shortest,
+          endTick: event.tick + writtenDuration,
         })
         if (
           event.tuplet?.num !== entry.tuplet?.num ||
@@ -352,10 +341,10 @@ export function assertEngravableGuide(exercise: Exercise): void {
         }
         renderedEvents.add(event)
       }
-      if (entry.tuplet && entry.duration !== shortest) {
+      if (entry.tuplet && entry.duration !== writtenDuration) {
         throw new EngravingError(
           `Overlapping written durations at tick ${entry.tick}`,
-          entry.events.find((event) => event.duration === shortest),
+          entry.writtenEvent,
         )
       }
     }
