@@ -149,6 +149,33 @@ describe('LevelDetailPage', () => {
     ).toHaveTextContent('1')
   })
 
+  it('places the triplet count above the engraved numeral in the locked guide', async () => {
+    // jsdom has no SVG text metrics. Supply the numeral bounds measured in Chrome.
+    const original = Object.getOwnPropertyDescriptor(
+      SVGElement.prototype,
+      'getBBox',
+    )
+    Object.defineProperty(SVGElement.prototype, 'getBBox', {
+      configurable: true,
+      value() {
+        return new DOMRect(98.7, 64.7, 12.2, 15.3)
+      },
+    })
+    try {
+      renderPage('level-17-triplets-mixed-rhythms')
+      const tile = await screen.findByRole('img', {
+        name: 'Triplet: three even notes, one beat notation',
+      })
+      expect(tile.querySelector('.vf-tuplet text')).toBeInTheDocument()
+      const count = within(tile).getByText('trip')
+      expect(Number(count.getAttribute('y')) + 12).toBeLessThan(64.7)
+    } finally {
+      if (original)
+        Object.defineProperty(SVGElement.prototype, 'getBBox', original)
+      else Reflect.deleteProperty(SVGElement.prototype, 'getBBox')
+    }
+  })
+
   it('does not show a reading guide card when the level has no guide', async () => {
     const levelWithoutGuide: Level = {
       ...BUILT_IN_LEVELS[0],
