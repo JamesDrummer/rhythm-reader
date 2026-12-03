@@ -305,7 +305,7 @@ describe('Play Along page lifecycle', () => {
     view.unmount()
   })
 
-  it.each(['transport first', 'frame first'])(
+  it.each(['transport first', 'frame first', 'transport at the Good edge'])(
     'includes the final Good hit and saves once with %s',
     async (order) => {
       const scope = { learnerId: 'local-device' }
@@ -362,13 +362,8 @@ describe('Play Along page lifecycle', () => {
           contextTime: 4.01,
           performanceTime: 1000,
         })
-        if (order === 'transport first') {
-          transport.finish()
-          frame!(0)
-        } else {
-          frame!(0)
-          transport.finish()
-        }
+        frame!(0)
+        if (order === 'transport at the Good edge') transport.finish()
         inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4010 })
         audio.advanceTo(4.055)
         audio.context.getOutputTimestamp.mockReturnValue({
@@ -376,14 +371,19 @@ describe('Play Along page lifecycle', () => {
           performanceTime: 1000,
         })
         inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4015 })
-        frame!(0)
-        transport.finish()
+        if (order === 'transport first') transport.finish()
+        else frame!(0)
       })
-      await screen.findByText('Where your hits landed')
-      const snapshot = await new LocalStorageProgressStore(localStorage).load(
-        scope,
-        [level],
-      )
+      expect(screen.getByText('Where your hits landed')).toBeInTheDocument()
+      const progress = new LocalStorageProgressStore(localStorage)
+      expect(
+        (await progress.load(scope, [level])).exercises[exercise.id].attempts,
+      ).toBe(1)
+      act(() => {
+        if (order === 'frame first') transport.finish()
+        else frame!(0)
+      })
+      const snapshot = await progress.load(scope, [level])
       expect(snapshot.exercises[exercise.id]).toMatchObject({
         attempts: 1,
         bestAccuracyPercent: 85,
