@@ -1,3 +1,4 @@
+export { createInputSources } from './inputSources'
 export { KeyboardInput } from './KeyboardInput'
 export { TouchPadInput } from './TouchPadInput'
 export { median, medianSignedOffset } from './calibration'
@@ -17,13 +18,5 @@ export {
   saveKeyboardMapping,
   type KeyboardMapping,
 } from './storage'
-export {
-  applyDeviceLatencyOffset,
-  performanceTimeToAudioTimeMs,
-} from './timing'
-export type {
-  AudioTimeline,
-  InputHit,
-  InputListener,
-  InputSource,
-} from './types'
+export { createOutputClock, type AudioClock } from './timing'
+export type { InputHit, InputListener, InputSource } from './types'

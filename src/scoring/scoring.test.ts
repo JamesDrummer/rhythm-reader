@@ -45,6 +45,19 @@ describe('expected note timing', () => {
 })
 
 describe('timing-window boundaries', () => {
+  it('keeps the inclusive final Good edge at 125 bpm', () => {
+    const rhythm = exercise({
+      tempo: 125,
+      events: [{ voice: 'snare', tick: 1800, duration: 120 }],
+    })
+    // 7¾ quarter notes at 480 ms, plus the 160 ms Good window.
+    const hit = { voice: 'snare' as const, timeMs: 3880 }
+    expect(scoreExercise(rhythm, beginner, [hit]).noteResults[0].rating).toBe(
+      'good',
+    )
+    expect(classifyLiveHit(rhythm, beginner, hit).rating).toBe('good')
+  })
+
   it('scores a first-note hit exactly one Good window early as Good', () => {
     const firstExpectedTimeMs =
       deriveExpectedNotes(exercise())[0].expectedTimeMs

@@ -54,6 +54,12 @@ function expectThemeAwareEngraving(container: HTMLDivElement) {
 }
 
 describe('renderExerciseNotation', () => {
+  it('engraves a silent guide bar with positions for its counts', () => {
+    const layout = render({ ...AUDIO_DEMO_EXERCISE, bars: 1, events: [] })
+    expect(layout.noteLayouts).toEqual([])
+    expect(layout.barBoundaries[1]).toBeGreaterThan(layout.barBoundaries[0])
+  })
+
   it('snapshots renderer-agnostic layout for every exercise event', () => {
     const layout = render(AUDIO_DEMO_EXERCISE)
 
@@ -181,6 +187,133 @@ describe('renderExerciseNotation', () => {
 
     expect(render(exercise).noteLayouts.map(({ event }) => event.tick)).toEqual(
       [0, 120, 240],
+    )
+  })
+
+  it('shows the written value in a guide imported with a dotted crotchet', () => {
+    const container = document.createElement('div')
+    renderExerciseNotation(
+      container,
+      {
+        ...AUDIO_DEMO_EXERCISE,
+        bars: 1,
+        events: [{ voice: 'snare', tick: 0, duration: 720 }],
+      },
+      1,
+      { guideKey: true },
+    )
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+      '\uE1E7',
+    )
+  })
+
+  it('places later intervening onsets further into the same dotted crotchet', () => {
+    const positions = [480, 600].map((tick) => {
+      const container = document.createElement('div')
+      const layout = renderExerciseNotation(
+        container,
+        {
+          ...AUDIO_DEMO_EXERCISE,
+          bars: 1,
+          notationSystems: 1,
+          events: [
+            { voice: 'hihat', tick: 0, duration: 720 },
+            { voice: 'snare', tick, duration: 120 },
+          ],
+        },
+        1,
+        { guideKey: true },
+      )
+      expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+        '\uE1E7',
+      )
+      expect(layout.noteLayouts).toHaveLength(2)
+      expect(layout.noteLayouts[1].x).toBeGreaterThan(layout.noteLayouts[0].x)
+      return layout.noteLayouts[1].x
+    })
+    expect(positions[1]).toBeGreaterThan(positions[0])
+  })
+
+  it.each([false, true])(
+    'keeps different written subdivisions in a simultaneous hand pair, reversed: %s',
+    (reverse) => {
+      const container = document.createElement('div')
+      const events: Exercise['events'] = [
+        { voice: 'hihat', tick: 0, duration: 240 },
+        { voice: 'snare', tick: 0, duration: 240, tuplet: { num: 3, den: 2 } },
+      ]
+      const layout = renderExerciseNotation(
+        container,
+        {
+          ...AUDIO_DEMO_EXERCISE,
+          bars: 1,
+          notationSystems: 2,
+          events: reverse ? events.toReversed() : events,
+        },
+        1,
+        { guideKey: true },
+      )
+      expect(layout.noteLayouts).toHaveLength(2)
+      const sounding = Array.from(
+        container.querySelectorAll('.vf-stavenote'),
+      ).filter(
+        (group) =>
+          group.textContent?.includes('\uE0A4') ||
+          group.textContent?.includes('\uE0A9'),
+      )
+      expect(
+        sounding.filter((group) => group.textContent?.includes('\uE1E7')),
+      ).toHaveLength(1)
+    },
+  )
+
+  it('preserves the written dotted hand note when the other hand enters', () => {
+    const container = document.createElement('div')
+    const layout = renderExerciseNotation(
+      container,
+      {
+        ...AUDIO_DEMO_EXERCISE,
+        bars: 1,
+        events: [
+          { voice: 'hihat', tick: 0, duration: 360 },
+          { voice: 'snare', tick: 240, duration: 120 },
+        ],
+      },
+      1,
+      { guideKey: true },
+    )
+    expect(layout.noteLayouts).toHaveLength(2)
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+      '\uE1E7',
+    )
+  })
+
+  it('dots the quaver created by interlocking straight-grid hands', () => {
+    const { container } = renderAttached({
+      ...AUDIO_DEMO_EXERCISE,
+      bars: 1,
+      events: [
+        { voice: 'hihat', tick: 0, duration: 480 },
+        { voice: 'snare', tick: 360, duration: 120 },
+      ],
+    })
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain('')
+    container.remove()
+  })
+
+  it('shows the augmentation dot on the rest before the last semiquaver of beat one', () => {
+    const container = document.createElement('div')
+    renderExerciseNotation(container, {
+      ...AUDIO_DEMO_EXERCISE,
+      bars: 1,
+      events: [{ voice: 'snare', tick: 360, duration: 120 }],
+    })
+    // SMuFL rest8th and augmentationDot, both inside the first stave note.
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+      '\uE4E6',
+    )
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+      '\uE1E7',
     )
   })
 

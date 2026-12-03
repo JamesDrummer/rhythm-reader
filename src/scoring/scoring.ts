@@ -1,3 +1,4 @@
+import { afterTimingEdge } from './timingWindow'
 import {
   COUNT_IN_BARS,
   EXTRA_HIT_PENALTY_PERCENT,
@@ -40,8 +41,8 @@ function assertValidTimingWindow(config: TierScoringConfig): void {
 function ratingForError(errorMs: number, config: TierScoringConfig): HitRating {
   const absoluteErrorMs = Math.abs(errorMs)
 
-  if (absoluteErrorMs <= config.perfectMs) return 'perfect'
-  if (absoluteErrorMs <= config.goodMs) return 'good'
+  if (!afterTimingEdge(absoluteErrorMs, config.perfectMs)) return 'perfect'
+  if (!afterTimingEdge(absoluteErrorMs, config.goodMs)) return 'good'
   return 'miss'
 }
 
@@ -67,7 +68,7 @@ function nearestHit(
     }
 
     const distance = Math.abs(candidate.hit.timeMs - expected.expectedTimeMs)
-    if (distance > goodWindowMs) continue
+    if (afterTimingEdge(distance, goodWindowMs)) continue
 
     if (
       distance < nearestDistance ||

@@ -20,6 +20,8 @@ export interface NotationLayout {
   height: number
   /** Visible SVG region. Defaults to the full logical notation dimensions. */
   viewBox?: LayoutBox
+  cropped?: boolean
+  restLayouts: { tick: number; x: number }[]
   noteLayouts: NoteLayout[]
   /** Exercise start, each internal barline, and exercise end. */
   barBoundaries: number[]
@@ -32,6 +34,8 @@ export interface NotationLayout {
     staffBottom: number
     /** Highest engraved staff, note or stem content in this bar. */
     contentTop: number
+    /** Lower stave or ornament extent for static annotations. */
+    contentBottom: number
   }[]
   staffBounds: {
     top: number
@@ -62,6 +66,7 @@ export interface NotationCount {
 }
 
 export interface NotationRenderOptions {
+  guideKey?: boolean
   cropToContent?: boolean
   showClef?: boolean
   showTimeSignature?: boolean

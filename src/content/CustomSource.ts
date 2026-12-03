@@ -41,12 +41,13 @@ export class CustomSource implements WritableExerciseSource {
   saveLevels(scope: CatalogueScope, levels: readonly Level[]): Promise<void> {
     assertValidLevels(levels)
     const storedLevels = levels.map(
-      ({ description, exercises, id, order, title }): Level => ({
+      ({ description, exercises, guide, id, order, title }): Level => ({
         id,
         title,
         description,
         order,
         exercises,
+        guide,
       }),
     )
     this.storage?.setItem(storageKey(scope), JSON.stringify(storedLevels))
@@ -58,4 +59,38 @@ export class CustomSource implements WritableExerciseSource {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
   }
+}
+
+export function mergeImportedLevels(
+  customLevels: readonly Level[],
+  imported: readonly Level[],
+): Level[] {
+  const mergedLevels = customLevels.map((level) => ({ ...level }))
+  for (const importedLevel of imported) {
+    const existingIndex = mergedLevels.findIndex(
+      (level) => level.id === importedLevel.id,
+    )
+    if (existingIndex >= 0) {
+      const existingGuide = mergedLevels[existingIndex].guide ?? []
+      const knownSections = new Set(
+        existingGuide.map((section) => JSON.stringify(section)),
+      )
+      const addedSections = (importedLevel.guide ?? []).filter(
+        (section) => !knownSections.has(JSON.stringify(section)),
+      )
+      mergedLevels[existingIndex] = {
+        ...mergedLevels[existingIndex],
+        ...(addedSections.length
+          ? { guide: [...existingGuide, ...addedSections] }
+          : {}),
+        exercises: [
+          ...mergedLevels[existingIndex].exercises,
+          ...importedLevel.exercises,
+        ],
+      }
+    } else {
+      mergedLevels.push({ ...importedLevel, custom: true })
+    }
+  }
+  return mergedLevels
 }

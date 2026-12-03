@@ -1,14 +1,14 @@
 import type { Voice } from '@/model'
-import { performanceTimeToAudioTimeMs } from './timing'
-import type { AudioTimeline, InputListener, InputSource } from './types'
+import type { AudioClock } from './timing'
+import type { InputListener, InputSource } from './types'
 
 export class TouchPadInput implements InputSource {
   private active = false
   private readonly listeners = new Set<InputListener>()
-  private readonly timeline: AudioTimeline
+  private readonly audioTimeMs: AudioClock
 
-  constructor(timeline: AudioTimeline) {
-    this.timeline = timeline
+  constructor(audioTimeMs: AudioClock) {
+    this.audioTimeMs = audioTimeMs
   }
 
   start(): void {
@@ -29,7 +29,7 @@ export class TouchPadInput implements InputSource {
 
     const hit = {
       voice,
-      timeMs: performanceTimeToAudioTimeMs(this.timeline, performance.now()),
+      timeMs: this.audioTimeMs(),
     }
     this.listeners.forEach((listener) => listener(hit))
   }

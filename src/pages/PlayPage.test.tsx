@@ -3,7 +3,9 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BUILT_IN_LEVELS } from '@/content'
+import type { Exercise } from '@/model'
+import { saveDeviceLatencyOffset, type InputHit } from '@/input'
+import { BUILT_IN_LEVELS, CustomSource } from '@/content'
 import { LocalStorageProgressStore } from '@/progress'
 import { PlayPage } from './PlayPage'
 
@@ -15,6 +17,8 @@ const audio = vi.hoisted(() => {
     return Promise.resolve()
   })
   const context = {
+    sampleRate: 48000,
+    getOutputTimestamp: vi.fn<() => AudioTimestamp>(),
     get currentTime() {
       return currentTime
     },
@@ -33,7 +37,11 @@ const audio = vi.hoisted(() => {
     reset() {
       state = 'suspended'
       currentTime = 0
+      context.getOutputTimestamp.mockReset()
       close.mockClear()
+    },
+    suspend() {
+      state = 'suspended'
     },
     unlock() {
       state = 'running'
@@ -61,7 +69,7 @@ const transport = vi.hoisted(() => {
 })
 
 const inputs = vi.hoisted(() => ({
-  keyboard: [] as object[],
+  keyboard: [] as { emit(hit: InputHit): void }[],
   touch: [] as object[],
   reset() {
     this.keyboard.length = 0
@@ -87,19 +95,21 @@ vi.mock('@/audio', () => {
   }
 
   class FakeTransport {
-    start(_exercise: unknown, _mode: unknown, callbacks = {}) {
+    start(exercise: Exercise, _mode: unknown, callbacks = {}) {
       transport.setCallbacks(callbacks)
+      const barSeconds = (4 * 60) / exercise.tempo
+      const end = 0.05 + barSeconds * (1 + exercise.bars)
       return {
         countInStartTime: 0.05,
-        exerciseStartTime: 3.383,
-        exerciseEndTime: 6.716,
+        exerciseStartTime: 0.05 + barSeconds,
+        exerciseEndTime: end,
         exerciseTicks: 1_920,
-        tempo: 72,
-        playbackEndTime: 6.716,
+        tempo: exercise.tempo,
+        playbackEndTime: end,
       }
     }
 
-    startLayered(_exercise: unknown, _hits: unknown, callbacks = {}) {
+    startLayered(_exercise: Exercise, _hits: unknown, callbacks = {}) {
       transport.setCallbacks(callbacks)
       return this.start(_exercise, 'layered', callbacks)
     }
@@ -124,15 +134,20 @@ vi.mock('@/notation', () => ({
   ),
 }))
 
-vi.mock('@/input', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/input')>()
-
+const fakeAdapters = vi.hoisted(() => {
   class FakeInputSource {
     private readonly listeners = new Set<(hit: unknown) => void>()
 
-    start() {}
-
-    stop() {}
+    private active = false
+    start() {
+      this.active = true
+    }
+    stop() {
+      this.active = false
+    }
+    emit(hit: InputHit) {
+      if (this.active) this.listeners.forEach((listener) => listener(hit))
+    }
 
     subscribe(listener: (hit: unknown) => void) {
       this.listeners.add(listener)
@@ -156,15 +171,19 @@ vi.mock('@/input', async (importOriginal) => {
     pointerDown() {}
   }
 
-  return {
-    ...actual,
-    KeyboardInput: FakeKeyboardInput,
-    TouchPadInput: FakeTouchPadInput,
-  }
+  return { FakeKeyboardInput, FakeTouchPadInput }
 })
+vi.mock('@/input/KeyboardInput', () => ({
+  KeyboardInput: fakeAdapters.FakeKeyboardInput,
+}))
+vi.mock('@/input/TouchPadInput', () => ({
+  TouchPadInput: fakeAdapters.FakeTouchPadInput,
+}))
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   localStorage.clear()
   audio.reset()
   inputs.reset()
@@ -179,6 +198,18 @@ async function unlockLevelTwo() {
       { exerciseId: exercise.id, accuracyPercent: 75, stars: 2 },
       BUILT_IN_LEVELS,
     )
+  }
+}
+
+function controlDisplayFrames() {
+  let frame: FrameRequestCallback | undefined
+  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+    frame = callback
+    return 1
+  })
+  return () => {
+    if (!frame) throw new Error('No display frame requested')
+    frame(0)
   }
 }
 
@@ -224,7 +255,7 @@ describe('Play Along page lifecycle', () => {
     )
     await user.click(startButton)
     expect(
-      await screen.findByText('Get ready. Input starts after four.'),
+      await screen.findByText('Get ready for the first beat.'),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Play Snare' }),
@@ -248,7 +279,7 @@ describe('Play Along page lifecycle', () => {
     await user.click(await screen.findByRole('button', { name: 'Start' }))
     await waitFor(() =>
       expect(
-        screen.getByText('Get ready. Input starts after four.'),
+        screen.getByText('Get ready for the first beat.'),
       ).toBeInTheDocument(),
     )
 
@@ -277,7 +308,7 @@ describe('Play Along page lifecycle', () => {
     await user.click(startButton)
     await waitFor(() =>
       expect(
-        screen.getByText('Get ready. Input starts after four.'),
+        screen.getByText('Get ready for the first beat.'),
       ).toBeInTheDocument(),
     )
 
@@ -285,6 +316,175 @@ describe('Play Along page lifecycle', () => {
     expect(inputs.touch).toEqual(touchBeforeStart)
 
     view.unmount()
+  })
+
+  it.each(['transport first', 'frame first', 'transport at the Good edge'])(
+    'includes the final Good hit and saves once with %s',
+    async (order) => {
+      const scope = { learnerId: 'local-device' }
+      saveDeviceLatencyOffset(80)
+      const exercise: Exercise = {
+        ...BUILT_IN_LEVELS[0].exercises[0],
+        id: 'late-snare',
+        tempo: 125,
+        events: [
+          { voice: 'snare', tick: 0, duration: 120 },
+          { voice: 'snare', tick: 1800, duration: 120 },
+        ],
+      }
+      const level = {
+        ...BUILT_IN_LEVELS[0],
+        id: 'late-level',
+        exercises: [exercise],
+      }
+      await new CustomSource(localStorage).saveLevels(scope, [level])
+      const runFrame = controlDisplayFrames()
+      const user = userEvent.setup()
+      render(
+        <MemoryRouter initialEntries={['/play/late-snare']}>
+          <Routes>
+            <Route path="play/:exerciseId" element={<PlayPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+      await user.click(await screen.findByRole('button', { name: 'Start' }))
+      await screen.findByText('Get ready for the first beat.')
+      act(() => {
+        // The output clock trails scheduling by 40 ms. No frame has run.
+        vi.spyOn(performance, 'now').mockReturnValue(1000)
+        audio.advanceTo(2.09)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 2.05,
+          performanceTime: 1000,
+        })
+        inputs.keyboard[0].emit({ voice: 'kick', timeMs: 2010 })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 2010 })
+        runFrame()
+      })
+      expect(screen.getByText('Perfect')).toBeInTheDocument()
+      // Final snare at 3.770 s. Its +160 ms Good window extends past the bar end.
+      act(() => {
+        audio.advanceTo(4.05)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 4.01,
+          performanceTime: 1000,
+        })
+        runFrame()
+        if (order === 'transport at the Good edge') transport.finish()
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4010 })
+        audio.advanceTo(4.055)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 4.015,
+          performanceTime: 1000,
+        })
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4015 })
+        if (order === 'transport first') transport.finish()
+        else runFrame()
+      })
+      expect(screen.getByText('Where your hits landed')).toBeInTheDocument()
+      const progress = new LocalStorageProgressStore(localStorage)
+      expect(
+        (await progress.load(scope, [level])).exercises[exercise.id].attempts,
+      ).toBe(1)
+      act(() => {
+        if (order === 'frame first') transport.finish()
+        else runFrame()
+      })
+      const snapshot = await progress.load(scope, [level])
+      expect(snapshot.exercises[exercise.id]).toMatchObject({
+        attempts: 1,
+        bestAccuracyPercent: 85,
+      })
+    },
+  )
+
+  it.each(['stale', 'unavailable', 'unseen before suspension'])(
+    'waits for the output clock when resumed with a %s timestamp',
+    async (sample) => {
+      const runFrame = controlDisplayFrames()
+      const user = userEvent.setup()
+      render(
+        <MemoryRouter initialEntries={['/play/quarter-notes']}>
+          <Routes>
+            <Route path="play/:exerciseId" element={<PlayPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+      await user.click(await screen.findByRole('button', { name: 'Start' }))
+      await screen.findByText('Get ready for the first beat.')
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+      act(() => {
+        audio.advanceTo(8.03)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 7.99,
+          performanceTime: 1000,
+        })
+        runFrame()
+        audio.suspend()
+        clock.mockReturnValue(
+          sample === 'unseen before suspension' ? 1040 : 16000,
+        )
+        if (sample === 'unseen before suspension') {
+          // This sample advanced just before suspension, after the previous frame.
+          audio.context.getOutputTimestamp.mockReturnValue({
+            contextTime: 8.0,
+            performanceTime: 1010,
+          })
+        }
+        runFrame()
+      })
+      expect(screen.queryByText('Where your hits landed')).toBeNull()
+      act(() => {
+        audio.unlock()
+        audio.advanceTo(8.07)
+        if (sample === 'unseen before suspension') clock.mockReturnValue(1070)
+        if (sample === 'unavailable')
+          audio.context.getOutputTimestamp.mockReturnValue({
+            contextTime: 0,
+            performanceTime: 0,
+          })
+        runFrame()
+      })
+      expect(screen.queryByText('Where your hits landed')).toBeNull()
+      act(() => {
+        audio.advanceTo(9)
+        clock.mockReturnValue(16000)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 9,
+          performanceTime: 16000,
+        })
+        runFrame()
+      })
+      expect(
+        await screen.findByText('Where your hits landed'),
+      ).toBeInTheDocument()
+    },
+  )
+
+  it('settles after the one transport end notification while display frames are paused', async () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1)
+    const user = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/play/quarter-notes']}>
+        <Routes>
+          <Route path="play/:exerciseId" element={<PlayPage />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    await user.click(await screen.findByRole('button', { name: 'Start' }))
+    await screen.findByText('Get ready for the first beat.')
+    act(() => {
+      audio.advanceTo(8.05)
+      transport.finish()
+    })
+    expect(screen.queryByText('Where your hits landed')).toBeNull()
+    audio.advanceTo(8.1)
+    await screen.findByText('Where your hits landed')
+    const snapshot = await new LocalStorageProgressStore(localStorage).load(
+      { learnerId: 'local-device' },
+      BUILT_IN_LEVELS,
+    )
+    expect(snapshot.exercises['quarter-notes'].attempts).toBe(1)
   })
 
   it('completes Play Along into the full results screen', async () => {
@@ -300,7 +500,7 @@ describe('Play Along page lifecycle', () => {
     await user.click(await screen.findByRole('button', { name: 'Start' }))
     await waitFor(() =>
       expect(
-        screen.getByText('Get ready. Input starts after four.'),
+        screen.getByText('Get ready for the first beat.'),
       ).toBeInTheDocument(),
     )
 
@@ -348,6 +548,10 @@ describe('Play Along page lifecycle', () => {
     expect(
       screen.queryByRole('img', { name: /drum notation/ }),
     ).not.toBeInTheDocument()
+    act(() => {
+      audio.advanceTo(3.8)
+      inputs.keyboard[0].emit({ voice: 'kick', timeMs: 3800 })
+    })
     expect(screen.queryByText('Perfect')).not.toBeInTheDocument()
 
     act(() => {
@@ -359,6 +563,13 @@ describe('Play Along page lifecycle', () => {
       expect(
         screen.getByRole('heading', { name: 'Kick on the beat' }),
       ).toBeInTheDocument(),
+    )
+    const snapshot = await new LocalStorageProgressStore(localStorage).load(
+      { learnerId: 'local-device' },
+      BUILT_IN_LEVELS,
+    )
+    expect(snapshot.exercises['quarter-kick-pulse'].bestAccuracyPercent).toBe(
+      25,
     )
     expect(screen.getByText('Overall accuracy')).toBeInTheDocument()
     expect(

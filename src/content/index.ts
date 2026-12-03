@@ -1,5 +1,9 @@
 export { BUILT_IN_LEVELS, BuiltInSource } from './BuiltInSource'
-export { CUSTOM_LEVELS_STORAGE_PREFIX, CustomSource } from './CustomSource'
+export {
+  CUSTOM_LEVELS_STORAGE_PREFIX,
+  CustomSource,
+  mergeImportedLevels,
+} from './CustomSource'
 export { MergedExerciseSource } from './MergedExerciseSource'
 export {
   parseLibraryJson,

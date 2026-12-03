@@ -6,28 +6,25 @@ import {
   SamplePlayer,
   Transport,
   type TransportMode,
-  type TransportTiming,
 } from '@/audio'
 import { TouchPads } from '@/components/TouchPads'
 import { Button } from '@/components/ui/button'
-import { TIMING_WINDOWS_MS } from '@/config'
+import { AUDIO_SCHEDULER, TIMING_WINDOWS_MS } from '@/config'
 import {
   findCatalogueExercise,
   useCatalogue,
   type CatalogueExercise,
 } from '@/content'
+import { createAttemptTiming } from '@/game/attemptTiming'
 import { calloutRatingForHit, visibleNoteFeedback } from '@/game/liveFeedback'
 import {
-  applyDeviceLatencyOffset,
-  KeyboardInput,
+  createInputSources,
   keyCodeLabel,
   loadDeviceLatencyOffset,
   loadKeyboardMapping,
-  TouchPadInput,
-  type AudioTimeline,
   type InputHit,
 } from '@/input'
-import { VOICES, type ExerciseMode, type NoteEvent } from '@/model'
+import { VOICES, type ExerciseMode, type NoteEvent, type Voice } from '@/model'
 import {
   Notation,
   type NotationClock,
@@ -35,7 +32,6 @@ import {
   type OverlayHandle,
 } from '@/notation'
 import {
-  deriveExpectedNotes,
   scoreExercise,
   type CalibratedHit,
   type HitRating,
@@ -49,32 +45,6 @@ interface AudioEngine {
   context: AudioContext
   player: SamplePlayer
   transport: Transport
-}
-
-interface AudioEngineRef {
-  current: AudioEngine | null
-}
-
-function createInputSources(engineRef: AudioEngineRef) {
-  const audioTimeline: AudioTimeline = {
-    get currentTime() {
-      return engineRef.current?.context.currentTime ?? 0
-    },
-    getOutputTimestamp() {
-      const context = engineRef.current?.context
-      return (
-        context?.getOutputTimestamp?.() ?? {
-          contextTime: context?.currentTime ?? 0,
-          performanceTime: performance.now(),
-        }
-      )
-    },
-  }
-
-  return {
-    keyboard: new KeyboardInput(audioTimeline),
-    touch: new TouchPadInput(audioTimeline),
-  }
 }
 
 type GamePhase =
@@ -101,7 +71,7 @@ function feedbackLabel(rating: HitRating): string {
 }
 
 function inputStatus(phase: GamePhase, gameMode: ExerciseMode): string {
-  if (phase === 'countIn') return 'Get ready. Input starts after four.'
+  if (phase === 'countIn') return 'Get ready for the first beat.'
   if (phase === 'playing') {
     return gameMode === 'memorise'
       ? 'From memory. Keep the pulse relaxed.'
@@ -193,18 +163,17 @@ function PlayableExercise({
   const { exercise } = catalogueExercise
   const { progressScope, progressStore } = useAppServices()
   const engineRef = useRef<AudioEngine | null>(null)
-  const timingRef = useRef<TransportTiming | null>(null)
-  const transportModeRef = useRef<TransportMode | null>(null)
+  const attemptTimingRef = useRef<ReturnType<
+    typeof createAttemptTiming
+  > | null>(null)
   const overlayRef = useRef<OverlayHandle>(null)
+  const liveScoreRef = useRef<ScoreRecord | null>(null)
   const hitsRef = useRef<CalibratedHit[]>([])
-  const inputActiveRef = useRef(false)
-  const latencyOffsetRef = useRef(0)
   const feedbackRef = useRef(new Map<string, NoteFeedback>())
   const hitCalloutIdRef = useRef(0)
   const runIdRef = useRef(0)
   const mountedRef = useRef(true)
   const phaseRef = useRef<GamePhase>('ready')
-  const finalAcceptTimeRef = useRef(0)
   const inputHandlerRef = useRef<(hit: InputHit) => void>(() => undefined)
   const [phase, setPhase] = useState<GamePhase>('ready')
   const [countInBeat, setCountInBeat] = useState<number | null>(null)
@@ -212,7 +181,9 @@ function PlayableExercise({
   const [hitCount, setHitCount] = useState(0)
   const [score, setScore] = useState<ScoreRecord | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
-  const [inputsEnabled, setInputsEnabled] = useState(false)
+  const [transportEnded, setTransportEnded] = useState(false)
+  const [eligibleVoices, setEligibleVoices] = useState<readonly Voice[]>([])
+  const [inputsListening, setListeningState] = useState(false)
   const [selectedMode, setSelectedMode] = useState<ExerciseMode>(
     exercise.modes.includes('playAlong') ? 'playAlong' : exercise.modes[0],
   )
@@ -235,32 +206,32 @@ function PlayableExercise({
     setPhase(nextPhase)
   }, [])
 
-  // The factory stores the ref for event-time getters; it does not read it now.
+  const getContext = useCallback(() => engineRef.current?.context, [])
+  // The input clock calls getContext only when an adapter or frame reads it.
   // eslint-disable-next-line react-hooks/refs
-  const inputSources = useMemo(() => createInputSources(engineRef), [])
+  const [inputSources] = useState(() => createInputSources(getContext))
   const notationClock = useMemo<NotationClock>(
     () => ({
       getElapsedTicks: () => {
-        const position = engineRef.current?.transport.getPosition()
+        const outputTime = attemptTimingRef.current
+          ? inputSources.positionMs() / 1000
+          : undefined
+        const position = engineRef.current?.transport.getPosition(outputTime)
         return position && position.phase !== 'idle'
           ? position.exerciseTick
           : -1
       },
     }),
-    [],
+    [inputSources],
   )
 
-  const setInputsActive = useCallback(
-    (active: boolean) => {
-      if (inputActiveRef.current === active) return
-      inputActiveRef.current = active
-      setInputsEnabled(active)
-      if (active) {
-        inputSources.keyboard.start()
-        inputSources.touch.start()
+  const setInputsListening = useCallback(
+    (listening: boolean) => {
+      setListeningState(listening)
+      if (listening) {
+        inputSources.start()
       } else {
-        inputSources.keyboard.stop()
-        inputSources.touch.stop()
+        inputSources.stop()
       }
     },
     [inputSources],
@@ -314,13 +285,15 @@ function PlayableExercise({
   }, [])
 
   const finaliseAttempt = useCallback(() => {
-    if (phaseRef.current === 'results') return
+    if (!attemptTimingRef.current) return
+    attemptTimingRef.current = null
     const engine = engineRef.current
-    const timing = timingRef.current
-    if (!engine || !timing) return
+    if (!engine) return
 
-    setInputsActive(false)
-    const finalScore = scoreExercise(exercise, timingWindow, hitsRef.current)
+    setInputsListening(false)
+    const finalScore =
+      liveScoreRef.current ??
+      scoreExercise(exercise, timingWindow, hitsRef.current)
     void progressStore
       .recordAttempt(
         progressScope,
@@ -349,22 +322,27 @@ function PlayableExercise({
     progressStore,
     selectedMode,
     setGamePhase,
-    setInputsActive,
+    setInputsListening,
     syncLiveFeedback,
     timingWindow,
   ])
 
   useEffect(() => {
     inputHandlerRef.current = (rawHit) => {
-      if (!inputActiveRef.current) return
+      if (
+        !attemptTimingRef.current
+          ?.eligibleVoices(rawHit.timeMs)
+          .includes(rawHit.voice)
+      )
+        return
       const engine = engineRef.current
-      const timing = timingRef.current
-      if (!engine || !timing) return
+      if (engine?.context.state !== 'running') return
 
       try {
         engine.player.playNow(rawHit.voice)
       } catch (error) {
-        setInputsActive(false)
+        attemptTimingRef.current = null
+        setInputsListening(false)
         setErrorMessage(
           error instanceof Error
             ? error.message
@@ -374,24 +352,21 @@ function PlayableExercise({
         return
       }
 
-      const correctedHit = applyDeviceLatencyOffset(
-        rawHit,
-        latencyOffsetRef.current,
-      )
       const attemptHit: CalibratedHit = {
-        voice: correctedHit.voice,
-        timeMs: correctedHit.timeMs - timing.countInStartTime * 1_000,
+        voice: rawHit.voice,
+        timeMs: attemptTimingRef.current.elapsedHitTime(rawHit.timeMs),
       }
       const nextHits = [...hitsRef.current, attemptHit]
       hitsRef.current = nextHits
       setHitCount(nextHits.length)
 
-      const currentScore = scoreExercise(exercise, timingWindow, nextHits)
       if (selectedMode === 'memorise') {
         setLatestHit(null)
         return
       }
 
+      const currentScore = scoreExercise(exercise, timingWindow, nextHits)
+      liveScoreRef.current = currentScore
       const calloutRating = calloutRatingForHit(
         exercise,
         timingWindow,
@@ -409,18 +384,12 @@ function PlayableExercise({
   })
 
   useEffect(() => {
-    const unsubscribeKeyboard = inputSources.keyboard.subscribe((hit) =>
+    const unsubscribe = inputSources.subscribe((hit) =>
       inputHandlerRef.current(hit),
     )
-    const unsubscribeTouch = inputSources.touch.subscribe((hit) =>
-      inputHandlerRef.current(hit),
-    )
-
     return () => {
-      unsubscribeKeyboard()
-      unsubscribeTouch()
-      inputSources.keyboard.stop()
-      inputSources.touch.stop()
+      unsubscribe()
+      inputSources.stop()
     }
   }, [inputSources])
 
@@ -428,8 +397,8 @@ function PlayableExercise({
     mountedRef.current = true
     return () => {
       mountedRef.current = false
+      attemptTimingRef.current = null
       runIdRef.current += 1
-      inputActiveRef.current = false
       const engine = engineRef.current
       engine?.transport.stop()
       if (engine && engine.context.state !== 'closed') {
@@ -440,91 +409,53 @@ function PlayableExercise({
     }
   }, [])
 
-  useEffect(() => {
-    if (!['countIn', 'playing', 'grace', 'listening'].includes(phase)) {
+  const advanceAttempt = useCallback(() => {
+    const attempt = attemptTimingRef.current
+    if (!attempt || engineRef.current?.context.state !== 'running') return
+    const nowMs = inputSources.positionMs()
+    const nextPhase = attempt.phaseAt(nowMs)
+    if (nextPhase === 'results') {
+      finaliseAttempt()
       return
     }
+    const eligible = attempt.eligibleVoices(nowMs)
+    setEligibleVoices(eligible)
+    setCountInBeat(nextPhase === 'countIn' ? attempt.countInBeat(nowMs) : null)
+    if (phaseRef.current !== nextPhase) setGamePhase(nextPhase)
+    if (liveScoreRef.current) {
+      syncLiveFeedback(liveScoreRef.current, attempt.elapsedHitTime(nowMs))
+    }
+  }, [finaliseAttempt, inputSources, setGamePhase, syncLiveFeedback])
 
+  const attemptInProgress = ['countIn', 'playing', 'grace'].includes(phase)
+  useEffect(() => {
+    if (!attemptInProgress) return
     let frameId = 0
     const update = () => {
-      const engine = engineRef.current
-      const timing = timingRef.current
-      if (!engine || !timing) return
-
-      const now = engine.context.currentTime
-      const mode = transportModeRef.current
-      const inputActivationTime =
-        timing.exerciseStartTime - timingWindow.goodMs / 1_000
-
-      if (
-        mode === 'attempt' &&
-        !inputActiveRef.current &&
-        now >= inputActivationTime
-      ) {
-        setInputsActive(true)
-      }
-
-      if (now < timing.exerciseStartTime) {
-        if (mode === 'attempt') {
-          const beatDuration = 60 / timing.tempo
-          const beat =
-            Math.floor((now - timing.countInStartTime) / beatDuration) + 1
-          setCountInBeat(
-            Math.max(1, Math.min(exercise.timeSignature.beats, beat)),
-          )
-        }
-      } else {
-        setCountInBeat(null)
-        if (mode === 'attempt' && phaseRef.current === 'countIn') {
-          setInputsActive(true)
-          setGamePhase('playing')
-        }
-      }
-
-      if (mode === 'attempt' && inputActiveRef.current) {
-        const elapsedAttemptMs = (now - timing.countInStartTime) * 1_000
-        const currentScore = scoreExercise(
-          exercise,
-          timingWindow,
-          hitsRef.current,
-        )
-        if (selectedMode === 'playAlong') {
-          syncLiveFeedback(currentScore, elapsedAttemptMs)
-        }
-
-        if (
-          now >= timing.exerciseEndTime &&
-          now < finalAcceptTimeRef.current &&
-          phaseRef.current !== 'grace'
-        ) {
-          setGamePhase('grace')
-        }
-        if (now >= finalAcceptTimeRef.current) {
-          finaliseAttempt()
-          return
-        }
-      }
-
-      frameId = window.requestAnimationFrame(update)
+      advanceAttempt()
+      if (attemptTimingRef.current)
+        frameId = window.requestAnimationFrame(update)
     }
-
     frameId = window.requestAnimationFrame(update)
-    return () => window.cancelAnimationFrame(frameId)
-  }, [
-    exercise,
-    finaliseAttempt,
-    phase,
-    selectedMode,
-    setGamePhase,
-    setInputsActive,
-    syncLiveFeedback,
-    timingWindow,
-  ])
+    // The transport sends one end notification. The audible Good window can
+    // outlast it, including when a background tab has no more display frames.
+    const deadlineCheck = transportEnded
+      ? window.setInterval(advanceAttempt, AUDIO_SCHEDULER.intervalMs)
+      : undefined
+    window.addEventListener('pagehide', advanceAttempt)
+    return () => {
+      window.cancelAnimationFrame(frameId)
+      window.clearInterval(deadlineCheck)
+      window.removeEventListener('pagehide', advanceAttempt)
+    }
+  }, [advanceAttempt, attemptInProgress, transportEnded])
 
   const startTransport = async (mode: Exclude<TransportMode, 'layered'>) => {
     const runId = runIdRef.current + 1
     runIdRef.current = runId
-    setInputsActive(false)
+    setTransportEnded(false)
+    attemptTimingRef.current = null
+    setInputsListening(false)
     engineRef.current?.transport.stop()
     clearLiveFeedback()
     setErrorMessage(null)
@@ -533,9 +464,12 @@ function PlayableExercise({
 
     if (mode === 'attempt') {
       hitsRef.current = []
+      liveScoreRef.current =
+        selectedMode === 'playAlong'
+          ? scoreExercise(exercise, timingWindow, [])
+          : null
       setHitCount(0)
       setScore(null)
-      latencyOffsetRef.current = loadDeviceLatencyOffset() ?? 0
     }
 
     try {
@@ -545,8 +479,7 @@ function PlayableExercise({
       const timing = engine.transport.start(exercise, mode, {
         onExerciseStart: () => {
           if (runIdRef.current !== runId || mode !== 'attempt') return
-          setInputsActive(true)
-          setGamePhase('playing')
+          advanceAttempt()
         },
         onExerciseEnd: () => {
           if (runIdRef.current !== runId) return
@@ -556,15 +489,13 @@ function PlayableExercise({
             return
           }
 
-          if (engine.context.currentTime >= finalAcceptTimeRef.current) {
-            finaliseAttempt()
-          } else {
-            setGamePhase('grace')
-          }
+          advanceAttempt()
+          if (attemptTimingRef.current) setTransportEnded(true)
         },
         onError: (error) => {
           if (runIdRef.current !== runId) return
-          setInputsActive(false)
+          attemptTimingRef.current = null
+          setInputsListening(false)
           setErrorMessage(
             error instanceof Error
               ? error.message
@@ -573,23 +504,21 @@ function PlayableExercise({
           setGamePhase('error')
         },
       })
-      timingRef.current = timing
-      transportModeRef.current = mode
-
-      const finalExpectedTimeMs = Math.max(
-        ...deriveExpectedNotes(exercise).map(
-          ({ expectedTimeMs }) => expectedTimeMs,
-        ),
-      )
-      finalAcceptTimeRef.current = Math.max(
-        timing.exerciseEndTime,
-        timing.countInStartTime +
-          (finalExpectedTimeMs + timingWindow.goodMs) / 1_000,
-      )
+      attemptTimingRef.current =
+        mode === 'attempt'
+          ? createAttemptTiming(
+              exercise,
+              timing,
+              timingWindow.goodMs,
+              loadDeviceLatencyOffset() ?? 0,
+            )
+          : null
+      setEligibleVoices([])
+      setInputsListening(mode === 'attempt')
       setGamePhase(mode === 'playback' ? 'listening' : 'countIn')
     } catch (error) {
       if (!mountedRef.current || runIdRef.current !== runId) return
-      setInputsActive(false)
+      setInputsListening(false)
       setErrorMessage(
         error instanceof Error
           ? error.message
@@ -682,7 +611,6 @@ function PlayableExercise({
     )
   }
 
-  const attemptInProgress = ['countIn', 'playing', 'grace'].includes(phase)
   const controlsDisabled = phase === 'loading' || attemptInProgress
   const showTouchPads = phase === 'loading' || attemptInProgress
 
@@ -876,7 +804,10 @@ function PlayableExercise({
         <div className="touch-only touch-pad-dock">
           <div className="mx-auto w-full max-w-4xl">
             <TouchPads
-              disabled={!inputsEnabled}
+              disabled={!inputsListening}
+              eligibleVoices={
+                selectedMode === 'playAlong' ? eligibleVoices : undefined
+              }
               source={inputSources.touch}
               voices={exerciseVoices}
             />

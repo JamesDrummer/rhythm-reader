@@ -32,14 +32,14 @@ describe('Play Along live feedback', () => {
     expect(
       visibleNoteFeedback(
         record,
-        firstExpectedTime + timing.goodMs - 1,
+        firstExpectedTime + timing.goodMs,
         timing.goodMs,
       ),
     ).toEqual([])
     expect(
       visibleNoteFeedback(
         record,
-        firstExpectedTime + timing.goodMs,
+        firstExpectedTime + timing.goodMs + 1,
         timing.goodMs,
       ),
     ).toEqual([

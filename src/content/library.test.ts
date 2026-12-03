@@ -9,6 +9,7 @@ import {
   type Exercise,
   validateExercise,
 } from '@/model'
+import { guideNotationExercise } from './guideNotation'
 import { BUILT_IN_LEVELS } from './BuiltInSource'
 
 afterEach(cleanup)
@@ -373,6 +374,51 @@ describe('built-in exercise library', () => {
     }
   })
 
+  it('teaches all three mixed quaver and semiquaver shapes before kit transfer', () => {
+    function beatShapes(levelIndex: number) {
+      return BUILT_IN_LEVELS[levelIndex].exercises.flatMap((exercise) =>
+        Array.from({ length: exercise.bars * 4 }, (_, beat) =>
+          exercise.events
+            .filter(({ tick }) => Math.floor(tick / PPQ) === beat)
+            .toSorted((a, b) => a.tick - b.tick)
+            .map(({ duration }) => duration)
+            .join(','),
+        ),
+      )
+    }
+
+    expect(beatShapes(10)).toEqual(
+      expect.arrayContaining(['240,120,120', '120,120,240']),
+    )
+    expect(beatShapes(10)).not.toContain('120,240,120')
+    for (const levelIndex of [11, 15]) {
+      expect(beatShapes(levelIndex)).toEqual(
+        expect.arrayContaining(['240,120,120', '120,120,240', '120,240,120']),
+      )
+    }
+  })
+
+  it('provides four-bar readings and keeps the kick on the pulse in the triplet finale', () => {
+    for (const levelIndex of [3, 11, 15, 16]) {
+      expect(BUILT_IN_LEVELS[levelIndex].exercises.at(-1)).toMatchObject({
+        bars: 4,
+        listenFirstAllowed: false,
+      })
+    }
+    const finale = BUILT_IN_LEVELS[16].exercises[4]
+    const kicks = finale.events.filter(({ voice }) => voice === 'kick')
+    expect(kicks.length).toBeGreaterThan(0)
+    expect(kicks.every(({ tick }) => tick % PPQ === 0)).toBe(true)
+    expect(
+      finale.events.some(({ tick, tuplet }) => tick < 12 * PPQ && tuplet),
+    ).toBe(true)
+    expect(
+      finale.events
+        .filter(({ tick }) => tick >= 12 * PPQ)
+        .every(({ tuplet }) => !tuplet),
+    ).toBe(true)
+  })
+
   it('preserves every existing exercise identity after redistribution', () => {
     const allExercises = BUILT_IN_LEVELS.flatMap((level) => level.exercises)
     const allIds = allExercises.map(({ id }) => id)
@@ -393,39 +439,31 @@ describe('built-in exercise library', () => {
     expect(locations.get('triplet-eighth-introduction')).toBe(17)
   })
 
+  const guideTiles = BUILT_IN_LEVELS.flatMap((level) =>
+    (level.guide ?? []).flatMap((section, sectionIndex) =>
+      (section.key ?? []).map((key, keyIndex) => ({
+        exercise: guideNotationExercise(
+          key,
+          `${level.id}-guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
+          key.label,
+        ),
+        counts: key.counts,
+      })),
+    ),
+  )
+
   it('renders every exercise and guide snippet through the production notation mapper', () => {
-    const guideSnippets: Exercise[] = BUILT_IN_LEVELS.flatMap((level) =>
-      (level.guide ?? []).flatMap((section, sectionIndex) => {
-        const snippets = (section.key ?? []).map((notation, keyIndex) => ({
-          id: `${level.id}-guide-${sectionIndex + 1}-key-${keyIndex + 1}`,
-          notation,
-        }))
-
-        return snippets.map(({ id, notation }): Exercise => ({
-          id,
-          title: id,
-          tempo: 60,
-          timeSignature: { beats: 4, beatValue: 4 },
-          bars: notation.bars,
-          events: notation.events,
-          ...(notation.notationSystems
-            ? { notationSystems: notation.notationSystems }
-            : {}),
-          tier: 'beginner',
-          listenFirstAllowed: false,
-          modes: ['playAlong'],
-        }))
-      }),
-    )
-
-    expect(guideSnippets).toHaveLength(24)
+    const guideSnippets = guideTiles.map((tile) => tile.exercise)
+    expect(guideSnippets).toHaveLength(31)
 
     for (const exercise of [
       ...BUILT_IN_LEVELS.flatMap((level) => level.exercises),
       ...guideSnippets,
     ]) {
       const output = document.createElement('div')
-      const layout = renderExerciseNotation(output, exercise)
+      const layout = renderExerciseNotation(output, exercise, exercise.bars, {
+        guideKey: guideSnippets.includes(exercise),
+      })
 
       expect(output.querySelector('svg'), exercise.id).not.toBeNull()
       expect(layout.noteLayouts, exercise.id).toHaveLength(
@@ -442,32 +480,8 @@ describe('built-in exercise library', () => {
   })
 
   it('renders every counted guide tile with its static count annotations', () => {
-    const countedGuideTiles = BUILT_IN_LEVELS.flatMap((level) =>
-      (level.guide ?? []).flatMap((section, sectionIndex) =>
-        (section.key ?? []).flatMap((notation, keyIndex) =>
-          notation.counts
-            ? [
-                {
-                  exercise: {
-                    id: `${level.id}-guide-${sectionIndex + 1}-counted-key-${keyIndex + 1}`,
-                    title: notation.label,
-                    tempo: 60,
-                    timeSignature: { beats: 4, beatValue: 4 } as const,
-                    bars: notation.bars,
-                    events: notation.events,
-                    ...(notation.notationSystems
-                      ? { notationSystems: notation.notationSystems }
-                      : {}),
-                    tier: 'beginner' as const,
-                    listenFirstAllowed: false,
-                    modes: ['playAlong'] as Exercise['modes'],
-                  },
-                  counts: notation.counts,
-                },
-              ]
-            : [],
-        ),
-      ),
+    const countedGuideTiles = guideTiles.flatMap(({ exercise, counts }) =>
+      counts ? [{ exercise, counts }] : [],
     )
 
     expect(countedGuideTiles).toHaveLength(7)
@@ -476,10 +490,8 @@ describe('built-in exercise library', () => {
       const rendered = render(
         createElement(Notation, {
           counts,
-          cropToContent: true,
+          guideKey: true,
           exercise,
-          showClef: false,
-          showTimeSignature: false,
         }),
       )
       const renderedCounts =

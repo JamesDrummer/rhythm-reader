@@ -220,8 +220,7 @@ export class Transport {
     return this.scheduledEvents
   }
 
-  getPosition(): TransportPosition {
-    const audioTime = this.player.currentTime
+  getPosition(audioTime = this.player.currentTime): TransportPosition {
     if (!this.timing) return { phase: 'idle', audioTime, exerciseTick: 0 }
 
     const exerciseTick =

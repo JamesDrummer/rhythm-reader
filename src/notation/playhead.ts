@@ -17,6 +17,7 @@ export interface PlayheadPosition {
 export function buildPositionAnchors(
   exercise: Exercise,
   layout: NotationLayout,
+  rests: NotationLayout['restLayouts'] = [],
 ): PositionAnchor[] {
   const barTicks = ticksPerBar(exercise.timeSignature)
   const positionsByTick = new Map<
@@ -41,6 +42,17 @@ export function buildPositionAnchors(
     entry.positions.push(x)
     positionsByTick.set(event.tick, entry)
   })
+
+  // Use the engraved rest when no sounding note anchors the same onset.
+  for (const { tick, x } of rests) {
+    if (positionsByTick.has(tick)) continue
+    const bar = barForTick(tick)
+    positionsByTick.set(tick, {
+      positions: [x],
+      staffTop: bar?.staffTop,
+      staffBottom: bar?.staffBottom,
+    })
+  }
 
   layout.barLayouts.forEach((bar, index) => {
     positionsByTick.set(bar.startTick, {

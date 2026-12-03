@@ -123,7 +123,7 @@
     "description": "Read the same quarter-note language as it moves between hi-hat, snare and kick.",
     "guide": [
       {
-        "text": "Each drum lives on its own line or space. The hi-hat sits at the top with an x-shaped head, the snare sits in the middle, and the kick lives at the bottom. Same rhythms as level 1: your eyes now check which drum as well as when.",
+        "text": "Each drum lives on its own line or space. The hi-hat sits at the top with an x-shaped head, the snare sits in the middle, and the kick lives at the bottom. Same rhythms as level 1: your eyes now check which drum as well as when. When two noteheads line up vertically, play both drums together.",
         "key": [
           {
             "label": "Around the kit",
@@ -150,6 +150,18 @@
               { "eventIndex": 1, "text": "Snare" },
               { "eventIndex": 2, "text": "Kick" }
             ]
+          },
+          {
+            "label": "Kick and hi-hat together on beat 1",
+            "bars": 1,
+            "events": [
+              { "voice": "kick", "tick": 0, "duration": 480 },
+              { "voice": "hihat", "tick": 0, "duration": 480 },
+              { "voice": "snare", "tick": 480, "duration": 480 },
+              { "voice": "kick", "tick": 960, "duration": 480 },
+              { "voice": "snare", "tick": 1440, "duration": 480 }
+            ],
+            "notationSystems": 2
           }
         ]
       }
@@ -376,7 +388,7 @@
     "description": "Switch confidently between one note per beat and two equal notes per beat.",
     "guide": [
       {
-        "text": "Read one beat at a time: each beat is either a quarter note or a pair of 8ths. Say the counts out loud as you play.",
+        "text": "Read one beat at a time: each beat is either a quarter note or a pair of 8ths. Say the counts out loud as you play. In the four-bar reading, look ahead to beat 4 while you play beat 3. Similar bars have different endings.",
         "key": [
           {
             "label": "Quarters and eighth-note pairs",
@@ -419,11 +431,7 @@
         "bars": 1,
         "groups": [
           { "voice": "snare", "duration": 480, "ticks": [0, 960] },
-          {
-            "voice": "snare",
-            "duration": 240,
-            "ticks": [480, 720, 1440, 1680]
-          }
+          { "voice": "snare", "duration": 240, "ticks": [480, 720, 1440, 1680] }
         ],
         "notationSystems": 2,
         "tier": "beginner",
@@ -438,11 +446,7 @@
         "bars": 1,
         "groups": [
           { "voice": "snare", "duration": 480, "ticks": [480, 1440] },
-          {
-            "voice": "snare",
-            "duration": 240,
-            "ticks": [0, 240, 960, 1200]
-          }
+          { "voice": "snare", "duration": 240, "ticks": [0, 240, 960, 1200] }
         ],
         "notationSystems": 2,
         "tier": "beginner",
@@ -470,24 +474,27 @@
       },
       {
         "id": "quarter-eighth-two-bar-phrase",
-        "title": "Two-bar mixed-value phrase",
-        "tempo": 78,
+        "title": "Four bars with changing endings",
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
-        "bars": 2,
+        "bars": 4,
         "groups": [
           {
             "voice": "snare",
             "duration": 480,
-            "ticks": [0, 1440, 2400, 2880]
+            "ticks": [0, 960, 1920, 2400, 3840, 4800, 5280, 5760, 6240, 7200]
           },
           {
             "voice": "snare",
             "duration": 240,
-            "ticks": [480, 720, 960, 1200, 1920, 2160, 3360, 3600]
+            "ticks": [
+              480, 720, 1440, 1680, 2880, 3120, 3360, 3600, 4320, 4560, 6720,
+              6960
+            ]
           }
         ],
         "notationSystems": 2,
-        "tier": "intermediate",
+        "tier": "beginner",
         "listenFirstAllowed": false,
         "modes": ["playAlong", "memorise"]
       }
@@ -499,10 +506,10 @@
     "description": "Keep the eighth-note pulse steady while kick and snare rhythms sit underneath it.",
     "guide": [
       {
-        "text": "When voices layer up, keep counting out loud and let each limb join the count one at a time.",
+        "text": "When voices layer up, keep counting out loud and let each limb join the count one at a time. Both examples sound the same. Read down the stave to see which heads sound together, then look right for the next stroke.",
         "key": [
           {
-            "label": "Layered eighths",
+            "label": "Groove with separate stems",
             "bars": 1,
             "events": [
               { "voice": "hihat", "tick": 0, "duration": 240 },
@@ -519,6 +526,25 @@
               { "voice": "hihat", "tick": 1680, "duration": 240 }
             ],
             "notationSystems": 2
+          },
+          {
+            "label": "Same groove with shared stems",
+            "bars": 1,
+            "events": [
+              { "voice": "hihat", "tick": 0, "duration": 240 },
+              { "voice": "kick", "tick": 0, "duration": 480 },
+              { "voice": "hihat", "tick": 240, "duration": 240 },
+              { "voice": "hihat", "tick": 480, "duration": 240 },
+              { "voice": "snare", "tick": 480, "duration": 480 },
+              { "voice": "hihat", "tick": 720, "duration": 240 },
+              { "voice": "hihat", "tick": 960, "duration": 240 },
+              { "voice": "kick", "tick": 960, "duration": 480 },
+              { "voice": "hihat", "tick": 1200, "duration": 240 },
+              { "voice": "hihat", "tick": 1440, "duration": 240 },
+              { "voice": "snare", "tick": 1440, "duration": 480 },
+              { "voice": "hihat", "tick": 1680, "duration": 240 }
+            ],
+            "notationSystems": 1
           }
         ]
       }
@@ -642,7 +668,7 @@
     "description": "Keep the pulse steady while notes and spaces move between the two halves of each beat.",
     "guide": [
       {
-        "text": "An 8th rest (quaver rest) silences half a beat. When the rest is on the beat, you play only the &. Count every syllable out loud and whisper the silent ones.",
+        "text": "An 8th rest (quaver rest) silences half a beat. When the rest is on the beat, you play only the &. Count every syllable out loud and whisper the silent ones. Try leaving beat 2 completely silent first. Then keep counting “2 and” and play only the “and”.",
         "key": [
           {
             "label": "Eighth-note rests",
@@ -860,11 +886,7 @@
         "bars": 1,
         "groups": [
           { "voice": "snare", "duration": 480, "ticks": [0] },
-          {
-            "voice": "snare",
-            "duration": 240,
-            "ticks": [480, 720, 1440, 1680]
-          }
+          { "voice": "snare", "duration": 240, "ticks": [480, 720, 1440, 1680] }
         ],
         "notationSystems": 2,
         "tier": "intermediate",
@@ -898,7 +920,7 @@
     "description": "Read the gaps across the kit, then let the hands and feet fill each other's spaces.",
     "guide": [
       {
-        "text": "Same 8th-note rests, now moving around the kit. Read the voice first, then the rhythm.",
+        "text": "Same 8th-note rests, now moving around the kit. Read the voice first, then the rhythm. Compare Kit rests together with Kick fills the gaps. The hands play the same part. Listen for what the kick does during each gap.",
         "key": [
           {
             "label": "Eighth-note rests around the kit",
@@ -1148,11 +1170,7 @@
               0, 240, 480, 720, 1440, 1680, 1920, 2160, 2880, 3360, 3600
             ]
           },
-          {
-            "voice": "snare",
-            "duration": 240,
-            "ticks": [480, 1440, 3360]
-          },
+          { "voice": "snare", "duration": 240, "ticks": [480, 1440, 3360] },
           {
             "voice": "kick",
             "duration": 240,
@@ -1219,8 +1237,22 @@
     "exercises": [
       {
         "id": "sixteenth-note-groups",
-        "title": "Four notes per beat",
-        "tempo": 74,
+        "title": "One beat of semiquavers",
+        "tempo": 70,
+        "timeSignature": { "beats": 4, "beatValue": 4 },
+        "bars": 1,
+        "groups": [
+          { "voice": "snare", "duration": 120, "ticks": [0, 120, 240, 360] }
+        ],
+        "notationSystems": 2,
+        "tier": "beginner",
+        "listenFirstAllowed": true,
+        "modes": ["playAlong", "memorise"]
+      },
+      {
+        "id": "sixteenth-note-bursts",
+        "title": "Four even groups",
+        "tempo": 70,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
@@ -1231,24 +1263,6 @@
               0, 120, 240, 360, 480, 600, 720, 840, 960, 1080, 1200, 1320, 1440,
               1560, 1680, 1800
             ]
-          }
-        ],
-        "notationSystems": 2,
-        "tier": "beginner",
-        "listenFirstAllowed": true,
-        "modes": ["playAlong", "memorise"]
-      },
-      {
-        "id": "sixteenth-note-bursts",
-        "title": "Sixteenth-note bursts",
-        "tempo": 76,
-        "timeSignature": { "beats": 4, "beatValue": 4 },
-        "bars": 1,
-        "groups": [
-          {
-            "voice": "snare",
-            "duration": 120,
-            "ticks": [0, 120, 240, 360, 960, 1080, 1200, 1320]
           }
         ],
         "notationSystems": 2,
@@ -1321,10 +1335,10 @@
   {
     "id": "level-11-eighth-sixteenth-combinations",
     "title": "Eighths and sixteenths",
-    "description": "Switch cleanly between two and four notes per beat without adding rests or quarter notes yet.",
+    "description": "Read pairs and groups of four, then combine quavers and semiquavers inside a single beat.",
     "guide": [
       {
-        "text": "8ths and 16ths side by side. The beam tells you the speed: single beam for 8ths, double beam for 16ths.",
+        "text": "Count “1 e & a” evenly. A quaver takes two of those slots. If it comes first, play “1 & a”. If it comes last, play “1 e &”. Keep counting all four slots through each shape.",
         "key": [
           {
             "label": "Eighths and sixteenths",
@@ -1340,6 +1354,38 @@
               { "voice": "snare", "tick": 1080, "duration": 120 },
               { "voice": "snare", "tick": 1200, "duration": 120 },
               { "voice": "snare", "tick": 1320, "duration": 120 },
+              { "voice": "snare", "tick": 1440, "duration": 240 },
+              { "voice": "snare", "tick": 1680, "duration": 240 }
+            ],
+            "notationSystems": 1
+          },
+          {
+            "label": "Quaver first: 1 & a",
+            "bars": 1,
+            "events": [
+              { "voice": "snare", "tick": 0, "duration": 240 },
+              { "voice": "snare", "tick": 240, "duration": 120 },
+              { "voice": "snare", "tick": 360, "duration": 120 },
+              { "voice": "snare", "tick": 480, "duration": 240 },
+              { "voice": "snare", "tick": 720, "duration": 240 },
+              { "voice": "snare", "tick": 960, "duration": 240 },
+              { "voice": "snare", "tick": 1200, "duration": 240 },
+              { "voice": "snare", "tick": 1440, "duration": 240 },
+              { "voice": "snare", "tick": 1680, "duration": 240 }
+            ],
+            "notationSystems": 1
+          },
+          {
+            "label": "Quaver last: 1 e &",
+            "bars": 1,
+            "events": [
+              { "voice": "snare", "tick": 0, "duration": 120 },
+              { "voice": "snare", "tick": 120, "duration": 120 },
+              { "voice": "snare", "tick": 240, "duration": 240 },
+              { "voice": "snare", "tick": 480, "duration": 240 },
+              { "voice": "snare", "tick": 720, "duration": 240 },
+              { "voice": "snare", "tick": 960, "duration": 240 },
+              { "voice": "snare", "tick": 1200, "duration": 240 },
               { "voice": "snare", "tick": 1440, "duration": 240 },
               { "voice": "snare", "tick": 1680, "duration": 240 }
             ],
@@ -1371,21 +1417,17 @@
       },
       {
         "id": "sixteenth-eighths-sixteenths-on-beat-two",
-        "title": "Sixteenths on beat two",
-        "tempo": 74,
+        "title": "Quaver first",
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
           {
             "voice": "snare",
-            "duration": 120,
-            "ticks": [480, 600, 720, 840]
-          },
-          {
-            "voice": "snare",
             "duration": 240,
-            "ticks": [0, 240, 960, 1200, 1440, 1680]
-          }
+            "ticks": [0, 240, 480, 960, 1200, 1440, 1680]
+          },
+          { "voice": "snare", "duration": 120, "ticks": [720, 840] }
         ],
         "notationSystems": 2,
         "tier": "beginner",
@@ -1394,21 +1436,17 @@
       },
       {
         "id": "sixteenth-eighth-combinations",
-        "title": "Eighths meet sixteenths",
-        "tempo": 78,
+        "title": "Quaver last",
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
           {
             "voice": "snare",
-            "duration": 120,
-            "ticks": [0, 120, 240, 360, 960, 1080, 1200, 1320]
-          },
-          {
-            "voice": "snare",
             "duration": 240,
-            "ticks": [480, 720, 1440, 1680]
-          }
+            "ticks": [0, 240, 720, 960, 1200, 1440, 1680]
+          },
+          { "voice": "snare", "duration": 120, "ticks": [480, 600] }
         ],
         "notationSystems": 2,
         "tier": "intermediate",
@@ -1417,17 +1455,17 @@
       },
       {
         "id": "sixteenth-eighths-pairs-then-sixteenths",
-        "title": "Pairs then sixteenths",
-        "tempo": 80,
+        "title": "Move the quaver",
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
-          { "voice": "snare", "duration": 240, "ticks": [0, 240, 480, 720] },
           {
             "voice": "snare",
-            "duration": 120,
-            "ticks": [960, 1080, 1200, 1320, 1440, 1560, 1680, 1800]
-          }
+            "duration": 240,
+            "ticks": [0, 480, 720, 1200, 1440, 1680]
+          },
+          { "voice": "snare", "duration": 120, "ticks": [240, 360, 960, 1080] }
         ],
         "notationSystems": 2,
         "tier": "intermediate",
@@ -1436,23 +1474,23 @@
       },
       {
         "id": "sixteenth-eighths-two-bar-switches",
-        "title": "Two-bar subdivision switches",
-        "tempo": 82,
+        "title": "Read both shapes",
+        "tempo": 74,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 2,
         "groups": [
           {
             "voice": "snare",
-            "duration": 120,
-            "ticks": [
-              0, 120, 240, 360, 1440, 1560, 1680, 1800, 2400, 2520, 2640, 2760,
-              2880, 3000, 3120, 3240
-            ]
+            "duration": 240,
+            "ticks": [0, 240, 480, 1200, 1440, 1680, 2640, 2880, 3120, 3360]
           },
           {
             "voice": "snare",
-            "duration": 240,
-            "ticks": [480, 720, 960, 1200, 1920, 2160, 3360, 3600]
+            "duration": 120,
+            "ticks": [
+              720, 840, 960, 1080, 1920, 2040, 2160, 2280, 2400, 2520, 3600,
+              3720
+            ]
           }
         ],
         "notationSystems": 2,
@@ -1465,10 +1503,10 @@
   {
     "id": "level-12-quarter-eighth-sixteenth-combinations",
     "title": "Quarters, eighths and sixteenths",
-    "description": "Combine one, two and four notes per beat before bringing silence back into the phrase.",
+    "description": "Find the longer note inside a beat and read all three shapes alongside crotchets.",
     "guide": [
       {
-        "text": "Quarters, 8ths and 16ths together. Read each beat as one shape before you play it.",
+        "text": "When the quaver sits between two semiquavers, play “1 e a”. The quaver starts on “e” and lasts across “&”. On the four-bar reading, scan each beat for the longer note before you begin.",
         "key": [
           {
             "label": "Quarters, eighths and sixteenths",
@@ -1484,6 +1522,19 @@
               { "voice": "snare", "tick": 1440, "duration": 480 }
             ],
             "notationSystems": 1
+          },
+          {
+            "label": "Middle quaver: 1 e a",
+            "bars": 1,
+            "events": [
+              { "voice": "snare", "tick": 0, "duration": 120 },
+              { "voice": "snare", "tick": 120, "duration": 240 },
+              { "voice": "snare", "tick": 360, "duration": 120 },
+              { "voice": "snare", "tick": 480, "duration": 480 },
+              { "voice": "snare", "tick": 960, "duration": 480 },
+              { "voice": "snare", "tick": 1440, "duration": 480 }
+            ],
+            "notationSystems": 1
           }
         ]
       }
@@ -1492,18 +1543,14 @@
     "exercises": [
       {
         "id": "quarter-eighth-sixteenth-quarter-to-sixteenths",
-        "title": "Quarter to sixteenths",
+        "title": "Quaver in the middle",
         "tempo": 70,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
-          { "voice": "snare", "duration": 480, "ticks": [0] },
-          { "voice": "snare", "duration": 240, "ticks": [480, 720, 960, 1200] },
-          {
-            "voice": "snare",
-            "duration": 120,
-            "ticks": [1440, 1560, 1680, 1800]
-          }
+          { "voice": "snare", "duration": 480, "ticks": [0, 1440] },
+          { "voice": "snare", "duration": 120, "ticks": [480, 840] },
+          { "voice": "snare", "duration": 240, "ticks": [600, 960, 1200] }
         ],
         "notationSystems": 2,
         "tier": "beginner",
@@ -1512,17 +1559,14 @@
       },
       {
         "id": "quarter-eighth-sixteenth-quarters-and-sixteenths",
-        "title": "Quarters and sixteenths",
-        "tempo": 72,
+        "title": "Move the middle quaver",
+        "tempo": 70,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
           { "voice": "snare", "duration": 480, "ticks": [0, 960] },
-          {
-            "voice": "snare",
-            "duration": 120,
-            "ticks": [480, 600, 720, 840, 1440, 1560, 1680, 1800]
-          }
+          { "voice": "snare", "duration": 240, "ticks": [480, 720, 1560] },
+          { "voice": "snare", "duration": 120, "ticks": [1440, 1800] }
         ],
         "notationSystems": 2,
         "tier": "beginner",
@@ -1531,17 +1575,17 @@
       },
       {
         "id": "quarter-eighth-sixteenth-three-note-values",
-        "title": "Three note values",
-        "tempo": 74,
+        "title": "Three shapes",
+        "tempo": 70,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
-          { "voice": "snare", "duration": 240, "ticks": [0, 240] },
-          { "voice": "snare", "duration": 480, "ticks": [480, 1440] },
+          { "voice": "snare", "duration": 480, "ticks": [0] },
+          { "voice": "snare", "duration": 240, "ticks": [480, 1080, 1680] },
           {
             "voice": "snare",
             "duration": 120,
-            "ticks": [960, 1080, 1200, 1320]
+            "ticks": [720, 840, 960, 1320, 1440, 1560]
           }
         ],
         "notationSystems": 2,
@@ -1551,17 +1595,17 @@
       },
       {
         "id": "quarter-eighth-sixteenth-mixed-value-turns",
-        "title": "Mixed-value turns",
-        "tempo": 76,
+        "title": "Find the longer note",
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
-          { "voice": "snare", "duration": 120, "ticks": [0, 120, 240, 360] },
           {
             "voice": "snare",
-            "duration": 240,
-            "ticks": [480, 720, 1440, 1680]
+            "duration": 120,
+            "ticks": [0, 120, 480, 840, 1680, 1800]
           },
+          { "voice": "snare", "duration": 240, "ticks": [240, 600, 1440] },
           { "voice": "snare", "duration": 480, "ticks": [960] }
         ],
         "notationSystems": 2,
@@ -1571,21 +1615,31 @@
       },
       {
         "id": "quarter-eighth-sixteenth-two-bar-mixed-value-phrase",
-        "title": "Two-bar mixed-value phrase",
-        "tempo": 78,
+        "title": "Four-bar mixed reading",
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
-        "bars": 2,
+        "bars": 4,
         "groups": [
-          { "voice": "snare", "duration": 480, "ticks": [0, 1440, 2880] },
+          {
+            "voice": "snare",
+            "duration": 480,
+            "ticks": [0, 1440, 2880, 3360, 3840, 6240]
+          },
           {
             "voice": "snare",
             "duration": 240,
-            "ticks": [480, 720, 1920, 2160, 3360, 3600]
+            "ticks": [
+              480, 960, 1200, 2160, 2520, 4560, 4800, 5040, 5280, 5880, 6720,
+              6960
+            ]
           },
           {
             "voice": "snare",
             "duration": 120,
-            "ticks": [960, 1080, 1200, 1320, 2400, 2520, 2640, 2760]
+            "ticks": [
+              720, 840, 1920, 2040, 2400, 2760, 4320, 4440, 5520, 5640, 5760,
+              6120, 7200, 7320, 7440, 7560
+            ]
           }
         ],
         "notationSystems": 2,
@@ -1666,11 +1720,7 @@
         "bars": 1,
         "groups": [
           { "voice": "snare", "duration": 240, "ticks": [0, 240] },
-          {
-            "voice": "snare",
-            "duration": 120,
-            "ticks": [480, 600, 720, 840]
-          },
+          { "voice": "snare", "duration": 120, "ticks": [480, 600, 720, 840] },
           { "voice": "snare", "duration": 480, "ticks": [1440] }
         ],
         "notationSystems": 2,
@@ -1708,12 +1758,12 @@
           {
             "voice": "snare",
             "duration": 120,
-            "ticks": [0, 120, 240, 360, 2400, 2520, 2640, 2760]
+            "ticks": [240, 360, 2400, 2520, 2640, 2760]
           },
           {
             "voice": "snare",
             "duration": 240,
-            "ticks": [480, 720, 3360, 3600]
+            "ticks": [0, 480, 720, 3360, 3600]
           },
           { "voice": "snare", "duration": 480, "ticks": [1440, 2880] }
         ],
@@ -1779,11 +1829,7 @@
         "bars": 1,
         "groups": [
           { "voice": "snare", "duration": 240, "ticks": [240, 1440, 1680] },
-          {
-            "voice": "snare",
-            "duration": 120,
-            "ticks": [480, 600, 720, 840]
-          },
+          { "voice": "snare", "duration": 120, "ticks": [480, 600, 720, 840] },
           { "voice": "snare", "duration": 480, "ticks": [960] }
         ],
         "notationSystems": 2,
@@ -1834,11 +1880,15 @@
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 2,
         "groups": [
-          { "voice": "snare", "duration": 240, "ticks": [0, 1920, 2160, 2640] },
+          {
+            "voice": "snare",
+            "duration": 240,
+            "ticks": [0, 720, 1920, 2160, 2640]
+          },
           {
             "voice": "snare",
             "duration": 120,
-            "ticks": [480, 600, 720, 840, 2880, 3000, 3120, 3240]
+            "ticks": [480, 600, 2880, 3000, 3120, 3240]
           },
           { "voice": "snare", "duration": 480, "ticks": [960, 3360] }
         ],
@@ -1855,7 +1905,7 @@
     "description": "Complete the binary-rest vocabulary with single sixteenth-note gaps in mixed phrases.",
     "guide": [
       {
-        "text": "A 16th rest (semiquaver rest) silences a quarter of a beat. Keep counting 1 e & a and play only the syllables with notes.",
+        "text": "A 16th rest (semiquaver rest) silences a quarter of a beat. Keep counting 1 e & a and play only the syllables with notes. Compare a quaver followed by two semiquavers with four semiquavers that have a rest on “e”. The strokes land together in both versions. Find the rest sign in the second version.",
         "key": [
           {
             "label": "Mixed values with sixteenth rests",
@@ -1891,6 +1941,32 @@
               { "tick": 960, "text": "(3)" },
               { "tick": 1440, "text": "(4)" }
             ]
+          },
+          {
+            "label": "Quaver first",
+            "bars": 1,
+            "events": [
+              { "voice": "snare", "tick": 0, "duration": 240 },
+              { "voice": "snare", "tick": 240, "duration": 120 },
+              { "voice": "snare", "tick": 360, "duration": 120 },
+              { "voice": "snare", "tick": 480, "duration": 480 },
+              { "voice": "snare", "tick": 960, "duration": 480 },
+              { "voice": "snare", "tick": 1440, "duration": 480 }
+            ],
+            "notationSystems": 1
+          },
+          {
+            "label": "Silent e",
+            "bars": 1,
+            "events": [
+              { "voice": "snare", "tick": 0, "duration": 120 },
+              { "voice": "snare", "tick": 240, "duration": 120 },
+              { "voice": "snare", "tick": 360, "duration": 120 },
+              { "voice": "snare", "tick": 480, "duration": 480 },
+              { "voice": "snare", "tick": 960, "duration": 480 },
+              { "voice": "snare", "tick": 1440, "duration": 480 }
+            ],
+            "notationSystems": 1
           }
         ]
       }
@@ -1959,7 +2035,7 @@
       {
         "id": "syncopated-sixteenths",
         "title": "Sixteenth syncopation",
-        "tempo": 82,
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
@@ -1977,7 +2053,7 @@
       {
         "id": "mixed-sixteenth-rests-two-bar-complete-rest-phrase",
         "title": "Two-bar complete-rest phrase",
-        "tempo": 84,
+        "tempo": 74,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 2,
         "groups": [
@@ -1985,11 +2061,12 @@
             "voice": "snare",
             "duration": 120,
             "ticks": [
-              0, 120, 360, 1560, 1680, 1800, 2400, 2640, 2760, 3360, 3480, 3600
+              0, 120, 360, 1560, 1680, 1800, 1920, 2280, 2400, 2640, 2760, 3360,
+              3480, 3600
             ]
           },
           { "voice": "snare", "duration": 480, "ticks": [480] },
-          { "voice": "snare", "duration": 240, "ticks": [960, 1920, 2160] }
+          { "voice": "snare", "duration": 240, "ticks": [960, 2040] }
         ],
         "notationSystems": 2,
         "tier": "intermediate",
@@ -2004,7 +2081,7 @@
     "description": "Apply quarter, eighth and sixteenth-note rhythms and rests across the hands and feet.",
     "guide": [
       {
-        "text": "Everything binary, everywhere on the kit. Scan each bar for its trickiest beat before you start.",
+        "text": "Everything binary, everywhere on the kit. Scan each bar for its trickiest beat before you start. Read the fill on snare, then move the same rhythm around the kit. In the four-bar reading, look for the fill in bar 3 and bring the groove back on beat 1 of bar 4.",
         "key": [
           {
             "label": "Mixed binary rhythms around the kit",
@@ -2053,18 +2130,24 @@
       },
       {
         "id": "mixed-binary-kit-eighth-and-sixteenth-turns",
-        "title": "Eighth and sixteenth turns",
-        "tempo": 76,
+        "title": "Read the fill on snare",
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
-        "bars": 1,
+        "bars": 2,
         "groups": [
+          {
+            "voice": "hihat",
+            "duration": 240,
+            "ticks": [0, 240, 480, 720, 960, 1200, 1440, 1680]
+          },
+          { "voice": "kick", "duration": 480, "ticks": [0, 960] },
+          { "voice": "snare", "duration": 480, "ticks": [480, 1440, 3360] },
+          { "voice": "snare", "duration": 240, "ticks": [1920, 2640, 3000] },
           {
             "voice": "snare",
             "duration": 120,
-            "ticks": [0, 120, 240, 360, 1080, 1320]
-          },
-          { "voice": "kick", "duration": 120, "ticks": [960, 1200] },
-          { "voice": "hihat", "duration": 240, "ticks": [480, 720, 1440, 1680] }
+            "ticks": [2160, 2280, 2400, 2520, 2880, 3240]
+          }
         ],
         "notationSystems": 2,
         "tier": "beginner",
@@ -2073,19 +2156,26 @@
       },
       {
         "id": "mixed-binary-kit-three-value-kit-phrase",
-        "title": "Three-value kit phrase",
-        "tempo": 80,
+        "title": "Move the fill around the kit",
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
-        "bars": 1,
+        "bars": 2,
         "groups": [
-          { "voice": "kick", "duration": 480, "ticks": [0] },
-          { "voice": "hihat", "duration": 240, "ticks": [480, 720] },
-          { "voice": "snare", "duration": 120, "ticks": [960, 1200] },
-          { "voice": "hihat", "duration": 120, "ticks": [1080, 1320] },
-          { "voice": "snare", "duration": 480, "ticks": [1440] }
+          {
+            "voice": "hihat",
+            "duration": 240,
+            "ticks": [0, 240, 480, 720, 960, 1200, 1440, 1680, 2640]
+          },
+          { "voice": "kick", "duration": 480, "ticks": [0, 960] },
+          { "voice": "snare", "duration": 480, "ticks": [480, 1440, 3360] },
+          { "voice": "snare", "duration": 240, "ticks": [1920] },
+          { "voice": "snare", "duration": 120, "ticks": [2160, 2280] },
+          { "voice": "hihat", "duration": 120, "ticks": [2400, 2520] },
+          { "voice": "kick", "duration": 120, "ticks": [2880, 3240] },
+          { "voice": "kick", "duration": 240, "ticks": [3000] }
         ],
         "notationSystems": 2,
-        "tier": "intermediate",
+        "tier": "beginner",
         "listenFirstAllowed": false,
         "modes": ["playAlong", "memorise"]
       },
@@ -2109,32 +2199,39 @@
       },
       {
         "id": "syncopated-kit-phrase",
-        "title": "Two-bar syncopated kit",
-        "tempo": 86,
+        "title": "Groove, fill and return",
+        "tempo": 74,
         "timeSignature": { "beats": 4, "beatValue": 4 },
-        "bars": 2,
+        "bars": 4,
         "groups": [
           {
             "voice": "hihat",
             "duration": 240,
             "ticks": [
               0, 240, 480, 720, 960, 1200, 1440, 1680, 1920, 2160, 2400, 2640,
-              2880, 3120, 3360, 3600
+              2880, 3120, 3360, 3600, 5760, 6000, 6240, 6480, 6720, 6960, 7200,
+              7440
             ]
+          },
+          {
+            "voice": "kick",
+            "duration": 480,
+            "ticks": [0, 960, 1920, 2880, 5760, 6720]
+          },
+          {
+            "voice": "snare",
+            "duration": 480,
+            "ticks": [480, 1440, 2400, 3360, 5280, 6240, 7200]
           },
           {
             "voice": "snare",
             "duration": 120,
-            "ticks": [480, 1320, 1440, 2400, 3240, 3360]
+            "ticks": [3840, 3960, 4560, 4680, 4800, 5160]
           },
-          {
-            "voice": "kick",
-            "duration": 120,
-            "ticks": [0, 720, 1080, 1680, 1920, 2760, 3000, 3600]
-          }
+          { "voice": "snare", "duration": 240, "ticks": [4080, 4320, 4920] }
         ],
         "notationSystems": 2,
-        "tier": "advanced",
+        "tier": "intermediate",
         "listenFirstAllowed": false,
         "modes": ["playAlong", "memorise"]
       }
@@ -2146,7 +2243,7 @@
     "description": "Feel three equal parts in a beat, then switch confidently between triplet and straight subdivisions.",
     "guide": [
       {
-        "text": "A triplet (quaver triplets) fits three even notes into one beat where two 8ths would normally go, marked with a 3. Count 1-trip-let. The feel is rounder: three equal parts, not a rhythm you already know squeezed in.",
+        "text": "A triplet (quaver triplets) fits three even notes into one beat where two 8ths would normally go, marked with a 3. Count 1-trip-let. The feel is rounder: three equal parts, not a rhythm you already know squeezed in. Keep the click steady as you change from “1 and” to “1 trip let”. In the final phrase, look for the changed fill in bar 3 and return to the groove on the next 1.",
         "key": [
           {
             "label": "Triplets and mixed rhythms",
@@ -2238,7 +2335,7 @@
       {
         "id": "triplet-eighth-introduction",
         "title": "Three notes per beat",
-        "tempo": 76,
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
@@ -2257,9 +2354,29 @@
         "modes": ["playAlong", "memorise"]
       },
       {
+        "id": "binary-triplet-switches",
+        "title": "Crotchets into triplets",
+        "tempo": 72,
+        "timeSignature": { "beats": 4, "beatValue": 4 },
+        "bars": 1,
+        "groups": [
+          { "voice": "snare", "duration": 480, "ticks": [0, 960] },
+          {
+            "voice": "snare",
+            "duration": 160,
+            "ticks": [480, 640, 800, 1440, 1600, 1760],
+            "tuplet": { "num": 3, "den": 2 }
+          }
+        ],
+        "notationSystems": 2,
+        "tier": "beginner",
+        "listenFirstAllowed": true,
+        "modes": ["playAlong", "memorise"]
+      },
+      {
         "id": "triplet-eighth-spaces",
         "title": "Triplets with spaces",
-        "tempo": 78,
+        "tempo": 72,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
@@ -2272,13 +2389,13 @@
         ],
         "notationSystems": 2,
         "tier": "beginner",
-        "listenFirstAllowed": true,
+        "listenFirstAllowed": false,
         "modes": ["playAlong", "memorise"]
       },
       {
         "id": "triplet-kit-turns",
         "title": "Triplets around the kit",
-        "tempo": 80,
+        "tempo": 74,
         "timeSignature": { "beats": 4, "beatValue": 4 },
         "bars": 1,
         "groups": [
@@ -2302,65 +2419,53 @@
           }
         ],
         "notationSystems": 2,
-        "tier": "intermediate",
-        "listenFirstAllowed": true,
-        "modes": ["playAlong", "memorise"]
-      },
-      {
-        "id": "binary-triplet-switches",
-        "title": "Straight and triplet switches",
-        "tempo": 84,
-        "timeSignature": { "beats": 4, "beatValue": 4 },
-        "bars": 1,
-        "groups": [
-          { "voice": "snare", "duration": 240, "ticks": [0, 240, 960, 1200] },
-          {
-            "voice": "snare",
-            "duration": 160,
-            "ticks": [480, 640, 800, 1440, 1600, 1760],
-            "tuplet": { "num": 3, "den": 2 }
-          }
-        ],
-        "notationSystems": 2,
-        "tier": "advanced",
-        "listenFirstAllowed": true,
+        "tier": "beginner",
+        "listenFirstAllowed": false,
         "modes": ["playAlong", "memorise"]
       },
       {
         "id": "final-mixed-subdivision-phrase",
-        "title": "Final mixed-subdivision phrase",
-        "tempo": 88,
+        "title": "Triplet fill back to the groove",
+        "tempo": 74,
         "timeSignature": { "beats": 4, "beatValue": 4 },
-        "bars": 2,
+        "bars": 4,
         "groups": [
           {
             "voice": "hihat",
             "duration": 240,
-            "ticks": [0, 240, 960, 1200, 1920, 2160, 2880, 3120]
-          },
-          {
-            "voice": "hihat",
-            "duration": 160,
             "ticks": [
-              480, 640, 800, 1440, 1600, 1760, 2400, 2560, 2720, 3360, 3520,
-              3680
-            ],
-            "tuplet": { "num": 3, "den": 2 }
-          },
-          {
-            "voice": "snare",
-            "duration": 120,
-            "ticks": [0, 360, 960, 1320, 1920, 2280, 2880, 3240]
+              0, 240, 480, 720, 960, 1200, 1440, 1680, 5760, 6000, 6240, 6480,
+              6720, 6960, 7200, 7440
+            ]
           },
           {
             "voice": "kick",
-            "duration": 120,
-            "ticks": [240, 720, 1200, 1680, 2160, 2640, 3120, 3600]
+            "duration": 480,
+            "ticks": [0, 960, 3840, 5760, 6720]
+          },
+          {
+            "voice": "snare",
+            "duration": 480,
+            "ticks": [480, 1440, 6240, 7200]
+          },
+          {
+            "voice": "snare",
+            "duration": 240,
+            "ticks": [1920, 2160, 2400, 2640, 4320, 4560]
+          },
+          {
+            "voice": "snare",
+            "duration": 160,
+            "ticks": [
+              2880, 3040, 3200, 3360, 3520, 3680, 3840, 4000, 4160, 4800, 4960,
+              5120, 5280, 5440, 5600
+            ],
+            "tuplet": { "num": 3, "den": 2 }
           }
         ],
         "notationSystems": 2,
-        "tier": "advanced",
-        "listenFirstAllowed": true,
+        "tier": "intermediate",
+        "listenFirstAllowed": false,
         "modes": ["playAlong", "memorise"]
       }
     ]

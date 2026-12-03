@@ -34,18 +34,20 @@ function activeVoices(score: ScoreRecord): Voice[] {
   )
 }
 
-function xForTime(score: ScoreRecord, timeMs: number): number {
-  const duration = score.timeline.endTimeMs - score.timeline.startTimeMs
-  if (duration <= 0) return TRACK_START
-
-  const progress = (timeMs - score.timeline.startTimeMs) / duration
-  return (
-    TRACK_START + Math.min(1, Math.max(0, progress)) * (TRACK_END - TRACK_START)
-  )
-}
-
 export function HitTimeline({ score }: { score: ScoreRecord }) {
   const voices = activeVoices(score)
+  let { startTimeMs, endTimeMs } = score.timeline
+  for (const hit of score.rawHits) {
+    startTimeMs = Math.min(startTimeMs, hit.timeMs)
+    endTimeMs = Math.max(endTimeMs, hit.timeMs)
+  }
+  function xForTime(timeMs: number) {
+    const duration = endTimeMs - startTimeMs
+    return duration > 0
+      ? TRACK_START +
+          ((timeMs - startTimeMs) / duration) * (TRACK_END - TRACK_START)
+      : TRACK_START
+  }
   const matchedRatings = new Map(
     score.noteResults.flatMap((result) =>
       result.hitIndex === null
@@ -72,7 +74,7 @@ export function HitTimeline({ score }: { score: ScoreRecord }) {
           </desc>
 
           {score.timeline.barLineTimeMs.map((timeMs, index) => {
-            const x = xForTime(score, timeMs)
+            const x = xForTime(timeMs)
             return (
               <g data-testid={`bar-line-${index}`} key={`${timeMs}-${index}`}>
                 <line
@@ -143,7 +145,7 @@ export function HitTimeline({ score }: { score: ScoreRecord }) {
 
                 {expected.map((result) => (
                   <circle
-                    cx={xForTime(score, result.expectedTimeMs)}
+                    cx={xForTime(result.expectedTimeMs)}
                     cy={y}
                     data-testid={`expected-${voice}-${result.noteIndex}`}
                     fill="rgb(var(--bhda-background))"
@@ -159,7 +161,7 @@ export function HitTimeline({ score }: { score: ScoreRecord }) {
                   const rating = matchedRatings.get(hitIndex) ?? 'miss'
                   return (
                     <circle
-                      cx={xForTime(score, hit.timeMs)}
+                      cx={xForTime(hit.timeMs)}
                       cy={y}
                       data-rating={rating}
                       data-testid={`actual-${voice}-${hitIndex}`}

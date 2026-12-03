@@ -10,13 +10,13 @@ import { TouchPads } from '@/components/TouchPads'
 import { Button } from '@/components/ui/button'
 import { CALIBRATION } from '@/config'
 import {
-  KeyboardInput,
+  createInputSources,
   keyCodeLabel,
   LATENCY_CHANGE_EVENT,
   loadKeyboardMapping,
   medianSignedOffset,
   saveDeviceLatencyOffset,
-  TouchPadInput,
+  type TouchPadInput,
   type InputHit,
 } from '@/input'
 import type { Exercise } from '@/model'
@@ -50,9 +50,7 @@ function signedMilliseconds(value: number): string {
 
 export function CalibratePage() {
   const engineRef = useRef<CalibrationEngine | null>(null)
-  const keyboardRef = useRef<KeyboardInput | null>(null)
-  const touchRef = useRef<TouchPadInput | null>(null)
-  const unsubscribeRef = useRef<(() => void)[]>([])
+  const stopInputsRef = useRef<(() => void) | null>(null)
   const timingRef = useRef<TransportTiming | null>(null)
   const offsetsRef = useRef<number[]>([])
   const phaseRef = useRef<CalibrationPhase>('idle')
@@ -69,10 +67,8 @@ export function CalibratePage() {
     .join(', ')
 
   const stopInputs = () => {
-    keyboardRef.current?.stop()
-    touchRef.current?.stop()
-    unsubscribeRef.current.forEach((unsubscribe) => unsubscribe())
-    unsubscribeRef.current = []
+    stopInputsRef.current?.()
+    stopInputsRef.current = null
   }
 
   useEffect(
@@ -155,15 +151,14 @@ export function CalibratePage() {
       if (!engine.player.isUnlocked) await engine.player.unlock()
       await engine.player.preload()
 
-      const keyboard = new KeyboardInput(engine.context)
-      const touch = new TouchPadInput(engine.context)
-      keyboardRef.current = keyboard
-      touchRef.current = touch
-      setTouchSource(touch)
-      unsubscribeRef.current = [
-        keyboard.subscribe(handleHit),
-        touch.subscribe(handleHit),
-      ]
+      const { context } = engine
+      const inputs = createInputSources(() => context)
+      setTouchSource(inputs.touch)
+      const unsubscribe = inputs.subscribe(handleHit)
+      stopInputsRef.current = () => {
+        inputs.stop()
+        unsubscribe()
+      }
 
       const timing = engine.transport.start(CALIBRATION_EXERCISE, 'attempt', {
         onExerciseEnd: () => {
@@ -186,8 +181,7 @@ export function CalibratePage() {
       timingRef.current = timing
       phaseRef.current = 'running'
       setPhase('running')
-      keyboard.start()
-      touch.start()
+      inputs.start()
       setMessage('Tap once with every click using any pad or mapped key.')
     } catch (error) {
       stopInputs()

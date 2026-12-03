@@ -26,8 +26,10 @@ const exercise: Exercise = {
 
 function layout(x: number, staffBottom: number): NotationLayout {
   return {
+    cropped: true,
     width: 540,
     height: 216,
+    restLayouts: [],
     noteLayouts: [
       {
         event,
@@ -46,6 +48,7 @@ function layout(x: number, staffBottom: number): NotationLayout {
         staffTop: 70,
         staffBottom,
         contentTop: 40,
+        contentBottom: staffBottom,
       },
     ],
     staffBounds: { top: 70, bottom: staffBottom },
@@ -105,6 +108,7 @@ describe('Notation static annotations', () => {
             staffTop: 70,
             staffBottom: 150,
             contentTop: topmostNoteTop,
+            contentBottom: 150,
           },
         ],
         viewBox: { x: 0, y: 50, width: 540, height: 100 },
@@ -170,7 +174,7 @@ describe('Notation static annotations', () => {
     )
   })
 
-  it('positions labels from noteLayouts and updates them after resize', () => {
+  it('keeps counts and note labels in the same engraving crop after resizing', () => {
     let resize: (() => void) | undefined
     class ResizeObserverMock {
       constructor(callback: ResizeObserverCallback) {
@@ -181,28 +185,48 @@ describe('Notation static annotations', () => {
       disconnect() {}
     }
     vi.stubGlobal('ResizeObserver', ResizeObserverMock)
-    vi.mocked(renderExerciseNotation)
-      .mockReturnValueOnce(layout(123, 150))
-      .mockReturnValueOnce(layout(287, 160))
+    const layouts = [layout(123, 150), layout(287, 160)]
+    vi.mocked(renderExerciseNotation).mockImplementation((container) => {
+      appendSvg(container)
+      return {
+        ...layouts.shift()!,
+        viewBox: { x: 0, y: 50, width: 540, height: 100 },
+      }
+    })
 
     const { container } = render(
       <Notation
+        counts={[{ tick: 0, text: '1' }]}
+        cropToContent
         exercise={exercise}
-        noteLabels={[{ eventIndex: 0, text: 'Beat one' }]}
+        noteLabels={[
+          {
+            eventIndex: 0,
+            text: 'Closed hi-hat struck with the right hand, above the snare',
+          },
+        ]}
       />,
     )
 
-    const label = container.querySelector('[data-note-label-index="0"]')
-    expect(label).toHaveAttribute('x', '123')
-    expect(label).toHaveAttribute('y', '174')
-
+    function expectAnnotations(x: string, lowerY: string) {
+      const label = container.querySelector('[data-note-label-index="0"]')
+      const count = container.querySelector('[data-count-tick="0"]')
+      expect(label).toHaveAttribute('x', x)
+      expect(label).toHaveAttribute('y', lowerY)
+      expect(count).toHaveAttribute('x', x)
+      expect(count).toHaveAttribute('y', '20')
+      const [stave, annotations] = container.querySelectorAll('svg')
+      const crop = stave.getAttribute('viewBox')!
+      expect(annotations).toHaveAttribute('viewBox', crop)
+      const [left, top, width, height] = crop.split(' ').map(Number)
+      const halfLabelWidth = (label!.textContent.length * 8) / 2
+      expect(left).toBeLessThan(Number(x) - halfLabelWidth)
+      expect(left + width).toBeGreaterThan(Number(x) + halfLabelWidth)
+      expect(top).toBeLessThan(20)
+      expect(top + height).toBeGreaterThan(Number(lowerY) + 12)
+    }
+    expectAnnotations('123', '174')
     act(() => resize?.())
-
-    expect(
-      container.querySelector('[data-note-label-index="0"]'),
-    ).toHaveAttribute('x', '287')
-    expect(
-      container.querySelector('[data-note-label-index="0"]'),
-    ).toHaveAttribute('y', '184')
+    expectAnnotations('287', '184')
   })
 })
