@@ -33,7 +33,7 @@ export interface TimelineEntry {
   duration: number
   events: NoteEvent[]
   writtenEvent?: NoteEvent
-  durationSource?: NoteEvent
+  shortenedBy?: NoteEvent
   tuplet?: TupletSpec
 }
 
@@ -243,7 +243,7 @@ function buildTimeline(
       const duration = mergeToShortestDuration
         ? Math.min(writtenDuration, nextPosition - cursor)
         : writtenDuration
-      const durationSource =
+      const shortenedBy =
         duration < writtenDuration
           ? (localEvents.get(nextPosition)?.written ?? nextTuplet?.source)
           : undefined
@@ -252,7 +252,7 @@ function buildTimeline(
         duration,
         events: chord.events,
         writtenEvent: chord.written,
-        durationSource,
+        shortenedBy,
       })
       cursor += duration
       continue
@@ -292,7 +292,7 @@ export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
       if (entry.events.length)
         throw new EngravingError(
           `Unsupported notation duration: ${ticks} ticks`,
-          entry.durationSource ?? entry.writtenEvent,
+          entry.shortenedBy ?? entry.writtenEvent,
         )
       const ordered = laneEvents.toSorted((a, b) => a.tick - b.tick)
       throw new EngravingError(

@@ -85,7 +85,7 @@ function createStaveNote(
 
   // Interlocking straight-grid events can produce a dotted rest or a
   // shortened sounding note even when every source value is undotted.
-  if ((guideKey || isRest || entry.durationSource) && duration.endsWith('d'))
+  if ((guideKey || isRest || entry.shortenedBy) && duration.endsWith('d'))
     Dot.buildAndAttach([note], { all: true })
   if (isRest) note.setKeyLine(0, restLine)
   return note
