@@ -120,6 +120,7 @@ function tupletSpecs(
   sourceEvents: Iterable<NoteEvent>,
   barStart: number,
   barTicks: number,
+  guideKey: boolean,
 ): TupletSpec[] {
   const specs = new Map<string, TupletSpec>()
   for (const event of sourceEvents) {
@@ -127,9 +128,9 @@ function tupletSpecs(
     const localTick = event.tick - barStart
     const span = event.duration * event.tuplet.num
     const start = Math.floor(localTick / span) * span
-    if (start + span > barTicks)
+    if (guideKey && start + span > barTicks)
       throw new EngravingError('A tuplet group extends beyond its bar', event)
-    if ((localTick - start) % event.duration !== 0)
+    if (guideKey && (localTick - start) % event.duration !== 0)
       throw new EngravingError(
         `Tuplet event is off its group grid at tick ${event.tick}`,
         event,
@@ -184,6 +185,7 @@ function buildTimeline(
   barStart: number,
   barTicks: number,
   timeSignature: TimeSignature,
+  guideKey: boolean,
   mergeToShortestDuration = false,
 ): TimelineEntry[] {
   const localEvents = new Map<
@@ -206,6 +208,7 @@ function buildTimeline(
     Array.from(localEvents.values(), (chord) => chord.written),
     barStart,
     barTicks,
+    guideKey,
   )
   const tupletsAtTick = new Map(tuplets.map((tuplet) => [tuplet.start, tuplet]))
   const boundaries = groupingBoundaries(timeSignature)
@@ -265,7 +268,12 @@ function buildTimeline(
   return entries
 }
 
-export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
+export function laneTimeline(
+  exercise: Exercise,
+  lane: Lane,
+  barIndex: number,
+  guideKey: boolean,
+) {
   const barTicks = ticksPerBar(exercise.timeSignature)
   const barStart = barIndex * barTicks
   const laneEvents = exercise.events.filter(
@@ -279,6 +287,7 @@ export function laneTimeline(exercise: Exercise, lane: Lane, barIndex: number) {
     barStart,
     barTicks,
     exercise.timeSignature,
+    guideKey,
     lane.mergeToShortestDuration,
   )
   return timeline.map((entry) => {
@@ -311,7 +320,7 @@ export function assertEngravableGuide(exercise: Exercise): void {
       Voice,
       { event: NoteEvent; endTick: number }
     >()
-    for (const entry of laneTimeline(exercise, lane, 0)) {
+    for (const entry of laneTimeline(exercise, lane, 0, true)) {
       if (!entry.writtenEvent) continue
       const writtenDuration = entry.writtenEvent.duration
       for (const event of entry.events) {

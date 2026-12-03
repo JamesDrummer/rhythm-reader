@@ -137,7 +137,7 @@ function renderBar(
 
   for (const lane of lanes) {
     const stemDirection = lane.stemDirection === 'up' ? Stem.UP : Stem.DOWN
-    const timeline = laneTimeline(exercise, lane, barIndex)
+    const timeline = laneTimeline(exercise, lane, barIndex, guideKey)
     const rendered: RenderedEntry[] = timeline.map((entry) => ({
       entry,
       note: createStaveNote(entry, lane.restLine, stemDirection, guideKey),
