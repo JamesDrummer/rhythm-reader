@@ -18,8 +18,7 @@ import {
 import { createAttemptTiming } from '@/game/attemptTiming'
 import { calloutRatingForHit, visibleNoteFeedback } from '@/game/liveFeedback'
 import {
-  createOutputTimeline,
-  performanceTimeToAudioTimeMs,
+  createOutputClock,
   KeyboardInput,
   keyCodeLabel,
   loadDeviceLatencyOffset,
@@ -55,12 +54,12 @@ interface AudioEngineRef {
 }
 
 function createInputSources(engineRef: AudioEngineRef) {
-  const audioTimeline = createOutputTimeline(() => engineRef.current?.context)
+  const audioTimeMs = createOutputClock(() => engineRef.current?.context)
 
   return {
-    timeline: audioTimeline,
-    keyboard: new KeyboardInput(audioTimeline),
-    touch: new TouchPadInput(audioTimeline),
+    audioTimeMs,
+    keyboard: new KeyboardInput(audioTimeMs),
+    touch: new TouchPadInput(audioTimeMs),
   }
 }
 
@@ -230,7 +229,7 @@ function PlayableExercise({
     () => ({
       getElapsedTicks: () => {
         const outputTime = attemptTimingRef.current
-          ? performanceTimeToAudioTimeMs(inputSources.timeline) / 1000
+          ? inputSources.audioTimeMs() / 1000
           : undefined
         const position = engineRef.current?.transport.getPosition(outputTime)
         return position && position.phase !== 'idle'
@@ -431,7 +430,7 @@ function PlayableExercise({
   const advanceAttempt = useCallback(() => {
     const attempt = attemptTimingRef.current
     if (!attempt || engineRef.current?.context.state !== 'running') return
-    const nowMs = performanceTimeToAudioTimeMs(inputSources.timeline)
+    const nowMs = inputSources.audioTimeMs()
     const nextPhase = attempt.phaseAt(nowMs)
     if (nextPhase === 'results') {
       finaliseAttempt()

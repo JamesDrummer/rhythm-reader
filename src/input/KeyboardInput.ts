@@ -4,7 +4,7 @@ import {
   saveKeyboardMapping,
   type KeyboardMapping,
 } from './storage'
-import { performanceTimeToAudioTimeMs } from './timing'
+import { performanceTimeToAudioTimeMs, type AudioClock } from './timing'
 import type { AudioTimeline, InputListener, InputSource } from './types'
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -22,10 +22,10 @@ export class KeyboardInput implements InputSource {
   private readonly listeners = new Set<InputListener>()
   private mapping: KeyboardMapping
   private readonly target: Window
-  private readonly timeline: AudioTimeline
+  private readonly timeline: AudioTimeline | AudioClock
 
   constructor(
-    timeline: AudioTimeline,
+    timeline: AudioTimeline | AudioClock,
     mapping = loadKeyboardMapping(),
     target: Window = window,
   ) {
