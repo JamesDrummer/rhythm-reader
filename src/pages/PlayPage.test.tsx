@@ -409,14 +409,14 @@ describe('Play Along page lifecycle', () => {
     await screen.findByText('Get ready. Input starts after four.')
     act(() => {
       audio.advanceTo(8.03)
-      vi.spyOn(performance, 'now').mockReturnValue(1000)
+      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
       audio.context.getOutputTimestamp.mockReturnValue({
         contextTime: 7.99,
         performanceTime: 1000,
       })
       frame!(0)
       audio.suspend()
-      vi.mocked(performance.now).mockReturnValue(16000)
+      clock.mockReturnValue(16000)
       frame!(0)
     })
     expect(screen.queryByText('Where your hits landed')).toBeNull()
