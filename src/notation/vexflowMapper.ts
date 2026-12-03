@@ -258,7 +258,7 @@ export function renderExerciseNotation(
     context.svg.style.height = 'auto'
   }
 
-  const lanes = createLanes(exercise)
+  const lanes = createLanes(exercise, guideKey)
   const references: EventNoteReference[] = []
   const staves: Stave[] = []
   const ornamentsByBar: DOMRect[][] = []

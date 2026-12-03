@@ -207,6 +207,27 @@ describe('renderExerciseNotation', () => {
     )
   })
 
+  it('preserves the written dotted hand note when the other hand enters', () => {
+    const container = document.createElement('div')
+    const layout = renderExerciseNotation(
+      container,
+      {
+        ...AUDIO_DEMO_EXERCISE,
+        bars: 1,
+        events: [
+          { voice: 'hihat', tick: 0, duration: 360 },
+          { voice: 'snare', tick: 240, duration: 120 },
+        ],
+      },
+      1,
+      { guideKey: true },
+    )
+    expect(layout.noteLayouts).toHaveLength(2)
+    expect(container.querySelector('.vf-stavenote')?.textContent).toContain(
+      '\uE1E7',
+    )
+  })
+
   it('dots the quaver created by interlocking straight-grid hands', () => {
     const { container } = renderAttached({
       ...AUDIO_DEMO_EXERCISE,

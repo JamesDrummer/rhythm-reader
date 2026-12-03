@@ -81,7 +81,28 @@ function groupingBoundaries(timeSignature: TimeSignature): number[] {
   return boundaries
 }
 
-export function createLanes(exercise: Exercise): Lane[] {
+function dottedHandsNeedSeparateVoices(events: readonly NoteEvent[]): boolean {
+  const hands = events.filter((event) => event.voice !== 'kick')
+  return hands.some((note) => {
+    const writtenTicks = note.tuplet
+      ? (note.duration * note.tuplet.num) / note.tuplet.den
+      : note.duration
+    const dotted = DURATION_SPECS.some(
+      (spec) => spec.ticks === writtenTicks && spec.vex.endsWith('d'),
+    )
+    return (
+      dotted &&
+      hands.some(
+        (other) =>
+          other.voice !== note.voice &&
+          ((other.tick === note.tick && other.duration < note.duration) ||
+            (other.tick > note.tick && other.tick < note.tick + note.duration)),
+      )
+    )
+  })
+}
+
+export function createLanes(exercise: Exercise, guideKey: boolean): Lane[] {
   const lanes: Lane[] = []
   const presentVoices = new Set(exercise.events.map((event) => event.voice))
 
@@ -96,7 +117,14 @@ export function createLanes(exercise: Exercise): Lane[] {
     ]
   }
 
-  if (presentVoices.has('hihat') || presentVoices.has('snare')) {
+  // Two-system guide notation keeps hand stems up. Independent hand
+  // voices preserve a written dot when the other hand plays through it.
+  if (guideKey && dottedHandsNeedSeparateVoices(exercise.events)) {
+    lanes.push(
+      { voices: ['hihat'], stemDirection: 'up', restLine: 5 },
+      { voices: ['snare'], stemDirection: 'up', restLine: 3 },
+    )
+  } else if (presentVoices.has('hihat') || presentVoices.has('snare')) {
     lanes.push({
       voices: ['snare', 'hihat'],
       stemDirection: 'up',
@@ -315,7 +343,7 @@ export function laneTimeline(
 
 export function assertEngravableGuide(exercise: Exercise): void {
   const renderedEvents = new Set<NoteEvent>()
-  for (const lane of createLanes(exercise)) {
+  for (const lane of createLanes(exercise, true)) {
     const previousByVoice = new Map<
       Voice,
       { event: NoteEvent; endTick: number }
