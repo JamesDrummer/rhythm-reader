@@ -121,7 +121,7 @@ describe('Overlay theme colours', () => {
     )
   })
 
-  it('uses the theme accent for the playhead', () => {
+  it('starts the playhead at the bar boundary during an opening rest and uses the theme accent', () => {
     let animationFrame: FrameRequestCallback | undefined
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
       animationFrame = callback
@@ -132,12 +132,17 @@ describe('Overlay theme colours', () => {
       <Overlay
         clock={{ getElapsedTicks: () => 0 }}
         exercise={exercise}
-        layout={layout}
+        layout={{
+          ...layout,
+          noteLayouts: [],
+          restLayouts: [{ tick: 0, x: 100 }],
+        }}
       />,
     )
 
     act(() => animationFrame?.(0))
 
+    expect(container.querySelector('line')).toHaveAttribute('x1', '80')
     expect(container.querySelector('line')).toHaveAttribute(
       'stroke',
       'rgb(var(--bhda-accent))',

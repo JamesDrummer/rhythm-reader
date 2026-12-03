@@ -1,7 +1,6 @@
 import { cleanup, render, within } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it } from 'vitest'
 import { AUDIO_DEMO_EXERCISE } from '@/audio/demoExercise'
-import { StaveNote } from 'vexflow/bravura'
 import { Notation } from './Notation'
 
 afterEach(cleanup)
@@ -83,27 +82,23 @@ it('places the triplet count above the engraved numeral', () => {
 })
 
 it('centres the opening count on the engraved rest', () => {
-  const draws = vi.spyOn(StaveNote.prototype, 'draw')
-  try {
-    const { container } = render(
-      <Notation
-        exercise={{
-          ...AUDIO_DEMO_EXERCISE,
-          bars: 1,
-          events: [{ voice: 'snare', tick: 240, duration: 240 }],
-        }}
-        guideKey
-        counts={[{ tick: 0, text: '(1)' }]}
-      />,
-    )
-    const rest = draws.mock.contexts[0] as StaveNote
-    expect(rest.isRest()).toBe(true)
-    const box = rest.noteHeads[0].getBoundingBox()
-    const x = Number(
-      container.querySelector('[data-count-tick="0"]')?.getAttribute('x'),
-    )
-    expect(x).toBeCloseTo(box.getX() + box.getW() / 2)
-  } finally {
-    draws.mockRestore()
-  }
+  const { container } = render(
+    <Notation
+      exercise={{
+        ...AUDIO_DEMO_EXERCISE,
+        bars: 1,
+        events: [{ voice: 'snare', tick: 240, duration: 240 }],
+      }}
+      guideKey
+      counts={[{ tick: 0, text: '(1)' }]}
+    />,
+  )
+  const symbol = container.querySelector('.vf-stavenote')
+  expect(symbol?.textContent).toContain('\uE4E6')
+  const box = symbol!.querySelector('rect')!
+  const restCentre =
+    Number(box.getAttribute('x')) + Number(box.getAttribute('width')) / 2
+  expect(
+    Number(container.querySelector('[data-count-tick="0"]')?.getAttribute('x')),
+  ).toBeCloseTo(restCentre)
 })

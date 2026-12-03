@@ -65,7 +65,7 @@ function positionedCounts(
   counts: readonly NotationCount[],
 ) {
   if (counts.length === 0) return []
-  const anchors = buildPositionAnchors(exercise, layout)
+  const anchors = buildPositionAnchors(exercise, layout, layout.restLayouts)
   return counts.flatMap((count) => {
     const position = interpolatePlayheadPosition(count.tick, anchors)
     if (!position) return []
