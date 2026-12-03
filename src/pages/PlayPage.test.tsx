@@ -3,7 +3,9 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BUILT_IN_LEVELS } from '@/content'
+import type { Exercise } from '@/model'
+import type { InputHit } from '@/input'
+import { BUILT_IN_LEVELS, CustomSource } from '@/content'
 import { LocalStorageProgressStore } from '@/progress'
 import { PlayPage } from './PlayPage'
 
@@ -61,7 +63,7 @@ const transport = vi.hoisted(() => {
 })
 
 const inputs = vi.hoisted(() => ({
-  keyboard: [] as object[],
+  keyboard: [] as { emit(hit: InputHit): void }[],
   touch: [] as object[],
   reset() {
     this.keyboard.length = 0
@@ -87,19 +89,21 @@ vi.mock('@/audio', () => {
   }
 
   class FakeTransport {
-    start(_exercise: unknown, _mode: unknown, callbacks = {}) {
+    start(exercise: Exercise, _mode: unknown, callbacks = {}) {
       transport.setCallbacks(callbacks)
+      const barSeconds = (4 * 60) / exercise.tempo
+      const end = 0.05 + barSeconds * (1 + exercise.bars)
       return {
         countInStartTime: 0.05,
-        exerciseStartTime: 3.383,
-        exerciseEndTime: 6.716,
+        exerciseStartTime: 0.05 + barSeconds,
+        exerciseEndTime: end,
         exerciseTicks: 1_920,
-        tempo: 72,
-        playbackEndTime: 6.716,
+        tempo: exercise.tempo,
+        playbackEndTime: end,
       }
     }
 
-    startLayered(_exercise: unknown, _hits: unknown, callbacks = {}) {
+    startLayered(_exercise: Exercise, _hits: unknown, callbacks = {}) {
       transport.setCallbacks(callbacks)
       return this.start(_exercise, 'layered', callbacks)
     }
@@ -130,9 +134,16 @@ vi.mock('@/input', async (importOriginal) => {
   class FakeInputSource {
     private readonly listeners = new Set<(hit: unknown) => void>()
 
-    start() {}
-
-    stop() {}
+    private active = false
+    start() {
+      this.active = true
+    }
+    stop() {
+      this.active = false
+    }
+    emit(hit: InputHit) {
+      if (this.active) this.listeners.forEach((listener) => listener(hit))
+    }
 
     subscribe(listener: (hit: unknown) => void) {
       this.listeners.add(listener)
@@ -165,6 +176,7 @@ vi.mock('@/input', async (importOriginal) => {
 
 afterEach(() => {
   cleanup()
+  vi.unstubAllGlobals()
   localStorage.clear()
   audio.reset()
   inputs.reset()
@@ -286,6 +298,72 @@ describe('Play Along page lifecycle', () => {
 
     view.unmount()
   })
+
+  it.each(['transport first', 'frame first'])(
+    'includes the final Good hit and saves once with %s',
+    async (order) => {
+      const scope = { learnerId: 'local-device' }
+      const exercise: Exercise = {
+        ...BUILT_IN_LEVELS[0].exercises[0],
+        id: 'late-snare',
+        tempo: 120,
+        events: [{ voice: 'snare', tick: 1800, duration: 120 }],
+      }
+      const level = {
+        ...BUILT_IN_LEVELS[0],
+        id: 'late-level',
+        exercises: [exercise],
+      }
+      await new CustomSource(localStorage).saveLevels(scope, [level])
+      let frame: FrameRequestCallback | undefined
+      vi.stubGlobal(
+        'requestAnimationFrame',
+        (callback: FrameRequestCallback) => {
+          frame = callback
+          return 1
+        },
+      )
+      const user = userEvent.setup()
+      render(
+        <MemoryRouter initialEntries={['/play/late-snare']}>
+          <Routes>
+            <Route path="play/:exerciseId" element={<PlayPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+      await user.click(await screen.findByRole('button', { name: 'Start' }))
+      await screen.findByText('Get ready. Input starts after four.')
+      act(() => {
+        audio.advanceTo(3)
+        frame!(0)
+      })
+      // Final snare at 3.925 s. Its +160 ms Good window extends past the bar end.
+      act(() => {
+        audio.advanceTo(4.085)
+        if (order === 'transport first') {
+          transport.finish()
+          frame!(0)
+        } else {
+          frame!(0)
+          transport.finish()
+        }
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4085 })
+        audio.advanceTo(4.09)
+        inputs.keyboard[0].emit({ voice: 'snare', timeMs: 4090 })
+        frame!(0)
+        transport.finish()
+      })
+      await screen.findByText('Where your hits landed')
+      const snapshot = await new LocalStorageProgressStore(localStorage).load(
+        scope,
+        [level],
+      )
+      expect(snapshot.exercises[exercise.id]).toMatchObject({
+        attempts: 1,
+        bestAccuracyPercent: 70,
+      })
+    },
+  )
 
   it('completes Play Along into the full results screen', async () => {
     const user = userEvent.setup()
