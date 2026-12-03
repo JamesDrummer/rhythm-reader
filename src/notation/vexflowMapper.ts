@@ -68,7 +68,8 @@ function beamGroups(timeSignature: TimeSignature): Fraction[] {
 
 function createStaveNote(
   entry: TimelineEntry & { writtenDuration: string },
-  lane: Lane,
+  restLine: number,
+  stemDirection: number,
 ): StaveNote {
   const duration = entry.writtenDuration
   const isRest = entry.events.length === 0
@@ -78,11 +79,11 @@ function createStaveNote(
       : entry.events.map((event) => DRUM_KEYS[event.voice]),
     duration: `${duration}${isRest ? 'r' : ''}`,
     clef: 'percussion',
-    stemDirection: lane.stemDirection === 'up' ? Stem.UP : Stem.DOWN,
+    stemDirection,
   }).setStyle(ENGRAVING_STYLE)
 
   if (duration.endsWith('d')) Dot.buildAndAttach([note], { all: true })
-  if (isRest) note.setKeyLine(0, lane.restLine)
+  if (isRest) note.setKeyLine(0, restLine)
   return note
 }
 
@@ -130,10 +131,11 @@ function renderBar(
   const allTuplets: Tuplet[] = []
 
   for (const lane of lanes) {
+    const stemDirection = lane.stemDirection === 'up' ? Stem.UP : Stem.DOWN
     const timeline = laneTimeline(exercise, lane, barIndex)
     const rendered: RenderedEntry[] = timeline.map((entry) => ({
       entry,
-      note: createStaveNote(entry, lane),
+      note: createStaveNote(entry, lane.restLine, stemDirection),
     }))
     for (const { entry, note } of rendered) {
       entry.events.forEach((event, keyIndex) => {
@@ -161,7 +163,7 @@ function renderBar(
             numNotes: spec.num,
             notesOccupied: spec.den,
             location:
-              lane.stemDirection === 'down'
+              stemDirection === Stem.DOWN
                 ? Tuplet.LOCATION_BOTTOM
                 : Tuplet.LOCATION_TOP,
             bracketed: group.some(({ entry }) => entry.events.length === 0),
@@ -180,7 +182,7 @@ function renderBar(
         rendered.map(({ note }) => note),
         {
           groups: beamGroups(exercise.timeSignature),
-          stemDirection: lane.stemDirection === 'up' ? Stem.UP : Stem.DOWN,
+          stemDirection,
           maintainStemDirections: true,
           beamRests: false,
         },
@@ -300,14 +302,13 @@ export function renderExerciseNotation(
     staves.at(-1)?.getNoteEndX() ?? width - HORIZONTAL_PADDING,
   ]
   const barTicks = ticksPerBar(exercise.timeSignature)
-  const noteContentBoxes = [
-    ...new Map(
-      references.map(({ event, note }) => [
-        note,
-        { box: noteContentBox(note), tick: event.tick },
-      ]),
-    ).values(),
-  ]
+  const noteTicks = new Map(
+    references.map(({ note, event }) => [note, event.tick]),
+  )
+  const noteContentBoxes = Array.from(noteTicks, ([note, tick]) => ({
+    box: noteContentBox(note),
+    tick,
+  }))
   const barLayouts = staves.map((stave, index) => {
     const startTick = index * barTicks
     const endTick = (index + 1) * barTicks

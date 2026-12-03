@@ -38,7 +38,6 @@ export interface TimelineEntry {
 }
 
 export interface Lane {
-  id: string
   voices: Voice[]
   stemDirection: 'up' | 'down'
   restLine: number
@@ -91,7 +90,6 @@ export function createLanes(exercise: Exercise): Lane[] {
       ? []
       : [
           {
-            id: 'single-system',
             voices: [...presentVoices],
             stemDirection: 'up',
             restLine: 3,
@@ -102,7 +100,6 @@ export function createLanes(exercise: Exercise): Lane[] {
 
   if (presentVoices.has('hihat') || presentVoices.has('snare')) {
     lanes.push({
-      id: 'hands',
       voices: ['snare', 'hihat'],
       stemDirection: 'up',
       restLine: 4,
@@ -112,7 +109,6 @@ export function createLanes(exercise: Exercise): Lane[] {
 
   if (presentVoices.has('kick')) {
     lanes.push({
-      id: 'kick',
       voices: ['kick'],
       stemDirection: 'down',
       restLine: 2,

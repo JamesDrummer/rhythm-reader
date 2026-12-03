@@ -52,17 +52,21 @@ export function createOutputClock(
     if (
       sampledAt !== undefined &&
       sampledAt > 0 &&
-      sampledAt > earliestFreshSample &&
       sampledOutput !== undefined &&
       Number.isFinite(sampledOutput)
     ) {
       const projected = sampledOutput * 1000 + (wallMs - sampledAt)
       if (Number.isFinite(projected) && projected <= renderMs) {
-        audibleMs = projected
+        // When the gap contains both rendering and a pause, the pair could
+        // belong to either side. Take the earlier of the two estimates.
+        audibleMs =
+          sampledAt > earliestFreshSample
+            ? projected
+            : Math.min(audibleMs, projected)
         if (sampledAt !== lastSampleTime) {
           nativeProgress = true
           lastSampleTime = sampledAt
-          outputLagMs = renderMs - projected
+          outputLagMs = renderMs - audibleMs
         }
       }
     }
