@@ -391,53 +391,64 @@ describe('Play Along page lifecycle', () => {
     },
   )
 
-  it('waits for the audio clock when playback is interrupted', async () => {
-    let frame: FrameRequestCallback | undefined
-    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-      frame = callback
-      return 1
-    })
-    const user = userEvent.setup()
-    render(
-      <MemoryRouter initialEntries={['/play/quarter-notes']}>
-        <Routes>
-          <Route path="play/:exerciseId" element={<PlayPage />} />
-        </Routes>
-      </MemoryRouter>,
-    )
-    await user.click(await screen.findByRole('button', { name: 'Start' }))
-    await screen.findByText('Get ready. Input starts after four.')
-    act(() => {
-      audio.advanceTo(8.03)
-      const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
-      audio.context.getOutputTimestamp.mockReturnValue({
-        contextTime: 7.99,
-        performanceTime: 1000,
+  it.each(['stale', 'unavailable'])(
+    'waits for the output clock when resumed with a %s timestamp',
+    async (sample) => {
+      let frame: FrameRequestCallback | undefined
+      vi.stubGlobal(
+        'requestAnimationFrame',
+        (callback: FrameRequestCallback) => {
+          frame = callback
+          return 1
+        },
+      )
+      const user = userEvent.setup()
+      render(
+        <MemoryRouter initialEntries={['/play/quarter-notes']}>
+          <Routes>
+            <Route path="play/:exerciseId" element={<PlayPage />} />
+          </Routes>
+        </MemoryRouter>,
+      )
+      await user.click(await screen.findByRole('button', { name: 'Start' }))
+      await screen.findByText('Get ready. Input starts after four.')
+      act(() => {
+        audio.advanceTo(8.03)
+        const clock = vi.spyOn(performance, 'now').mockReturnValue(1000)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 7.99,
+          performanceTime: 1000,
+        })
+        frame!(0)
+        audio.suspend()
+        clock.mockReturnValue(16000)
+        frame!(0)
       })
-      frame!(0)
-      audio.suspend()
-      clock.mockReturnValue(16000)
-      frame!(0)
-    })
-    expect(screen.queryByText('Where your hits landed')).toBeNull()
-    act(() => {
-      audio.unlock()
-      audio.advanceTo(8.07)
-      frame!(0)
-    })
-    expect(screen.queryByText('Where your hits landed')).toBeNull()
-    act(() => {
-      audio.advanceTo(9)
-      audio.context.getOutputTimestamp.mockReturnValue({
-        contextTime: 9,
-        performanceTime: 16000,
+      expect(screen.queryByText('Where your hits landed')).toBeNull()
+      act(() => {
+        audio.unlock()
+        audio.advanceTo(8.07)
+        if (sample === 'unavailable')
+          audio.context.getOutputTimestamp.mockReturnValue({
+            contextTime: 0,
+            performanceTime: 0,
+          })
+        frame!(0)
       })
-      frame!(0)
-    })
-    expect(
-      await screen.findByText('Where your hits landed'),
-    ).toBeInTheDocument()
-  })
+      expect(screen.queryByText('Where your hits landed')).toBeNull()
+      act(() => {
+        audio.advanceTo(9)
+        audio.context.getOutputTimestamp.mockReturnValue({
+          contextTime: 9,
+          performanceTime: 16000,
+        })
+        frame!(0)
+      })
+      expect(
+        await screen.findByText('Where your hits landed'),
+      ).toBeInTheDocument()
+    },
+  )
 
   it('completes Play Along into the full results screen', async () => {
     const user = userEvent.setup()

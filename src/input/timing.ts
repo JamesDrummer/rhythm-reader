@@ -48,7 +48,13 @@ export function createOutputTimeline(
         !sample?.performanceTime ||
         sample.contextTime === undefined
       ) {
-        return { contextTime: context?.currentTime ?? 0, performanceTime: now }
+        return {
+          contextTime: Math.max(
+            0,
+            (context?.currentTime ?? 0) - (outputLag ?? 0),
+          ),
+          performanceTime: now,
+        }
       }
       const projected =
         sample.contextTime + (now - sample.performanceTime) / 1000
